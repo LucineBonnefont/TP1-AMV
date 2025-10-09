@@ -1,0 +1,211 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+
+\title{TP1 SVM}
+\author{lucine.bonnefont }
+\date{October 2025}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{partie 1}
+Colinéarité entre les variables indicatrices de géology. Leur somme fait 1. + la pluviométrie annuelle
+
+\subsection{partie 2}
+a/ Comme nous avons beaucoup de variables quantitatives, l'ACP est une méthode intéressante car elle va permettre d'en extraire quelques axes principaux qui résument au mieux l'information commune.\\
+\\
+Les composantes "non bruitées" sont celles qui expliquent une part significative de la variance. Il y a plusieurs façon de sélectionner les composantes principales significatives:\\
+- garder les axes avant la chute brutale de la part d'explication de la variance \\
+- garder les composantes avec une valeur propre supérieur à 1\\
+\\
+Dans notre cas, beaucoup de variable ont une vp $>$ 1, et lorsque que l'on fait le graphe représentant la part de la variance expliquée par chacune des composantes, les 3 premières composantes expliquent une part de variance nettement supérieure à celle expliquée par les autres composantes.En premnant la quatrième composante en plus, Nous avons 75\%  de la variance du modèle qui est expliquée, ce qui nous parait être un bon compromis entre information et nombre de composante. Les autres composantes semblent être du bruit. Ce sont donc les 4 premières composantes principales qui ont été retenues dans afin de réaliser l'ACP. \\
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Capture d'écran 2025-10-09 165305.png}
+    \caption{Acp sur les variables explicatives}
+    \label{fig:acp}
+\end{figure}
+
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Capture d'écran 2025-10-09 165601.png}
+    \caption{Valeur propre des composantes}
+    \label{fig:var_exp}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Capture d'écran 2025-10-09 165729.png}
+    \caption{Pourcentage de variance expliquée par les composantes}
+    \label{fig:var_exp}
+\end{figure}
+
+\\
+b/ Modélisation de la densité à partir des 4 composantes retenues. 
+
+\[
+\widehat{\text{treedensity}} = \beta_0 + \beta_1 \text{PC}_1 + \beta_2 \text{PC}_2 + \beta_3 \text{PC}_3 + \beta_4 \text{PC}_4 + \varepsilon
+\]
+
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Capture d'écran 2025-10-09 170353.png}
+    \caption{coefs}
+    \label{fig:coefs_densite_composantes}
+\end{figure}
+
+
+Chaque coefficient est testé avec un test de Student, sous l’hypothèse :\\
+$$H_0=\beta_i=0$$
+
+Si la p-value associée est $< 0.05$, le coefficient est statistiquement significatif donc la composante joue un rôle dans la variation de treedensity.\\
+Toutes les composantes séléctionnées semblent significatives dans la prédiction de la denisté, ainsi, nous allons toutes les conserver pour la suite.\\
+\\
+En revanche, le $R^2$ valant environ $0.2$, le modèle explique environ 20\% de la variance de la densité, ce qui est assez faible. Il y a donc une grande part de variabilité non expliquée par les seules composantes géographiques retenues, même si le modèle est globalement significatif ($F = 65.94$). Les composantes géographiques expliquent donc une partie de la structure, mais pas la majorité de la variation de densité (probablement liée à d’autres facteurs écologiques, biologiques... ).
+
+\\
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Capture d'écran 2025-10-09 173732.png}
+    \caption{Y observés en fonction de Y prédit}
+    \label{fig:obs_vs_pred}
+\end{figure}
+
+
+Sur ces graphe, la droite rouge correspond à une prédiction parfaite, où $Y_{obs}=\hat{Y}$. Si le modèle prédit bien, les points devraient être globalement alignés le long de la diagonale rouge.\\ 
+Ici, les points suivent la tendance de la droite rouge mais demeurent très dispersés. Lorsque l'on représente la tendance globale du nuage de points, celle ci est très différente de la prédiction exacte, même si elle garde cette tendance croissante. Néanmoins, comme le gros du nuage de points suit la droite rouge (même en étant très dispersés), la différence entre les 2 droites pourrait éventuellement s'expliquer par la présence de données assez extrêmes, que le modèle n'arrive pas à prédire.\\
+\\
+On retrouve ici notre faible valeur de $R^2$ qui informe sur la prédiction approximative de notre modèle. \\
+\\
+\\
+
+c/ Nous avons ce modèle:\\
+\[
+\widehat{\text{treedensity}} = \beta_0 + \beta_2 \text{PC}_2 + \beta_3 \text{PC}_3 + \beta_4 \text{PC}_4  + \varepsilon
+\]
+Nous souhaitons exprimer ce modèle en fonction des variables que nous avons dites comme explicatives.\\
+\\
+L'ACP définit: \\
+\[
+\text{PC}_j = \sum_{k} a_{kj} X_k
+\]
+où $a_{kj}$ est le coefficient de la variable $X_k$ dans la composante $j$.\\
+En remplaçant les composantes principales par leur formule nous obtenons:\\
+\[
+\hat{Y} = \beta_0 + \sum_{j=1}^{4} \beta_j \left( \sum_{k=1}^{p} a_{kj} X_k \right)
+\iff
+\hat{Y} = \beta_0 + \sum_{k=1}^{p} \left( \sum_{j=1}^{4} \beta_j a_{kj} \right) X_k
+\]
+Donc les coefficients des variables originales sont:\\
+\[
+\gamma_k = \sum_{j=1}^{4} \beta_j a_{kj}
+\]
+
+Ces coefficients donnent le poids global de la variable explicative dans le prédicteur linéaire. Le signe indique la direction de l'effet, s'il est positif ou négatif. Si le signe est positif, plus la valeur de la variable augmentera plus la densité augmentera également, et à l'inverse, si le signe est négatif, plus la valeur de la variable augmentera, plus la densité de population diminuera. L'amplitude du coefficient, lui, indique son importance relative dans le modèle global.
+Attention, ces coefficients dépendent du fait que l'ACP a été centrée et réduite donc les valeurs ne sont pas directement interprétables en unités réelles, mais en influence relative. 
+
+\begin{table}[h!]
+\raggedleft 
+\scriptsize
+\begin{tabular}{|l|*{10}{c|}}
+\hline
+\textbf{Variable} & lat & lon & altitude & pluvio\_yr & pluvio\_1 & pluvio\_2 & pluvio\_3 & pluvio\_4 & pluvio\_5 & pluvio\_6 \\
+\hline
+\textbf{Coefficient} & 0.1694 & 0.1746 & -0.0491 & -0.1502 & -0.1564 & -0.1268 & -0.0812 & -0.2003 & -0.0959 & 0.1365 \\
+\hline
+\end{tabular}
+
+\vspace{4pt}
+
+\begin{tabular}{|l|*{10}{c|}}
+\hline
+\textbf{Variable} & pluvio\_7 & pluvio\_8 & pluvio\_9 & pluvio\_10 & pluvio\_11 & pluvio\_12 & lat\_root & lon\_root & altitude\_root \\
+\hline
+\textbf{Coefficient} & 0.2000 & 0.1822 & -0.0046 & -0.1482 & -0.2264 & -0.1571 & 0.1685 & 0.1754 & -0.0572 \\
+\hline
+\end{tabular}
+
+\vspace{4pt}
+
+\begin{tabular}{|l|*{10}{c|}}
+\hline
+\textbf{Variable}  & pluvio\_yr\_root & pluvio\_1\_root & pluvio\_2\_root & pluvio\_3\_root & pluvio\_4\_root & pluvio\_5\_root & pluvio\_6\_root\\
+\hline
+\textbf{Coefficient} & -0.1487 & -0.1586 & -0.1307 & -0.0764 & -0.2024 & -0.0958 & 0.1355 \\
+\hline
+\end{tabular}
+
+\vspace{4pt}
+
+\begin{tabular}{|l|*{10}{c|}}
+\hline
+\textbf{Variable}  & pluvio\_7\_root & pluvio\_8\_root & pluvio\_9\_root & pluvio\_10\_root & pluvio\_11\_root & pluvio\_12\_root \\
+\hline
+\textbf{Coefficient} & 0.2027 & 0.1747 & -0.0108 & -0.1491 & -0.2192 & -0.1625 \\
+\hline
+\end{tabular}
+
+\vspace{4pt}
+
+\begin{tabular}{|l|*{10}{c|}}
+\hline
+\textbf{Variable} & geo\_indic\_1  & geo\_indic\_2 & geo\_indic\_3 & geo\_indic\_5 & geo\_indic\_6 & evi\_1 & evi\_2 & evi\_3 \\
+\hline
+\textbf{Coefficient}  & -0.0808 & 0.0746 & 0.0197 & -0.0119 & 0.0058 & -0.1693 & -0.1803 & -0.1952 \\
+\hline
+\end{tabular}
+
+\vspace{4pt}
+
+\begin{tabular}{|l|*{10}{c|}}
+\hline
+\textbf{Variable} & evi\_4 & evi\_5 & evi\_6 & evi\_7 & evi\_8 & evi\_9 & evi\_10 & evi\_11 & evi\_12 & evi\_13 \\
+\hline
+\textbf{Coefficient} & -0.1642 & -0.1265 & -0.0915 & -0.0385 & 0.0553 & 0.0404 & 0.1440 & 0.1377 & 0.1650 & 0.1751 \\
+\hline
+\end{tabular}
+
+\vspace{4pt}
+
+\begin{tabular}{|l|*{10}{c|}}
+\hline
+\textbf{Variable} & evi\_14 & evi\_15 & evi\_16 & evi\_17 & evi\_18 & evi\_19 & evi\_20 & evi\_21 & evi\_22 & evi\_23 \\
+\hline
+\textbf{Coefficient} & 0.1596 & 0.1410 & 0.1030 & 0.0225 & 0.0120 & 0.0177 & 0.0164 & -0.0486 & -0.1142 & -0.1232 \\
+\hline
+\end{tabular}
+
+\caption{Tableau des coefficients des variables}
+\end{table}
+
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Capture d'écran 2025-10-09 173732.png}
+    \caption{CP1 et CP2}
+    \label{fig:obs_vs_pred}
+\end{figure}
+
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Capture d'écran 2025-10-09 173732.png}
+    \caption{CP 3 et CP 4}
+    \label{fig:obs_vs_pred}
+\end{figure}
+
+
+\subsection{partie 3}
+
+
+
+
+
+\end{document}
