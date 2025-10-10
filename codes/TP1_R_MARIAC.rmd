@@ -5,6 +5,8 @@ date: "`r Sys.Date()`"
 output: pdf_document
 ---
 
+
+
 ```{r}
 library(FactoMineR)
 library(factoextra)
@@ -15,6 +17,11 @@ library(pls)
 
 datagenus <- read.csv("Datagenus.csv", sep="", header=TRUE) # c'était pour voir un truc
 ```
+
+
+
+# PARTIE 2
+
 
 ```{r}
 # on charge le csv
@@ -35,7 +42,7 @@ dataa$latcarre <- as.numeric(gsub(",", ".", dataa$lat))^2
 # Formez les indicatrices de la variable geology
 X <- data.frame(geology = as.factor(dataa$geology))
 X <- acm.disjonctif(X)
-X <- X[, -which(colnames(X) == "geology.6")] # on enlève la modalité 6 de geology (geology.6) afin d'eviter la colinéarité
+# X <- X[, -which(colnames(X) == "geology.6")] # on enlève la modalité 6 de geology (geology.6) afin d'eviter la colinéarité
 
 
 
@@ -73,13 +80,45 @@ data <- data.frame(
   evi_20 = clean_num(dataa$evi_20),
   evi_21 = clean_num(dataa$evi_21),
   evi_22 = clean_num(dataa$evi_22),
-  evi_23 = clean_num(dataa$evi_23)
+  evi_23 = clean_num(dataa$evi_23),
+  pluvio_1 = clean_num(dataa$pluvio_1),
+  pluvio_2 = clean_num(dataa$pluvio_2),
+  pluvio_3 = clean_num(dataa$pluvio_3),
+  pluvio_4 = clean_num(dataa$pluvio_4),
+  pluvio_5 = clean_num(dataa$pluvio_5),
+  pluvio_6 = clean_num(dataa$pluvio_6),
+  pluvio_7 = clean_num(dataa$pluvio_7),
+  pluvio_8 = clean_num(dataa$pluvio_8),
+  pluvio_9 = clean_num(dataa$pluvio_9),
+  pluvio_10 = clean_num(dataa$pluvio_10),
+  pluvio_11 = clean_num(dataa$pluvio_11),
+  pluvio_12 = clean_num(dataa$pluvio_12),
+  pluvio_1c = clean_num(dataa$pluvio_1)^2,
+  pluvio_2c = clean_num(dataa$pluvio_2)^2,
+  pluvio_3c = clean_num(dataa$pluvio_3)^2,
+  pluvio_4c = clean_num(dataa$pluvio_4)^2,
+  pluvio_5c = clean_num(dataa$pluvio_5)^2,
+  pluvio_6c = clean_num(dataa$pluvio_6)^2,
+  pluvio_7c = clean_num(dataa$pluvio_7)^2,
+  pluvio_8c = clean_num(dataa$pluvio_8)^2,
+  pluvio_9c = clean_num(dataa$pluvio_9)^2,
+  pluvio_10c = clean_num(dataa$pluvio_10)^2,
+  pluvio_11c = clean_num(dataa$pluvio_11)^2,
+  pluvio_12c = clean_num(dataa$pluvio_12)^2,
+  pluvio_a = clean_num(dataa$pluvio_yr),
+  pluvio_ac = clean_num(dataa$pluvio_yr)^2
 )
 
+data <- scale(data)
+Y <- dataa$Y
 ```
 
 
+
 ```{r}
+
+# ACP SUR LES VARIABLES EXPLICATIVES
+
 X <- as.matrix(data)
 pca <- prcomp(X, center = TRUE, scale. = TRUE)
 
@@ -99,83 +138,217 @@ barplot(
 
 
 # variance expliqué
-sum(prop[1:4])
-
-
-```
-
-```{r}
-Y <- dataa$Y
-
-# Scores des m premières composantes
-Z <- pca$x[, 1:4, drop = FALSE]    # n x m
-
-# Modèle plein sur PCs
-fit_pc <- lm(Y ~ Z)
-
-# On peut éliminer les PCs non significatives par t-tests (stepwise simple)
-fit_sel <- step(fit_pc, direction = "both", trace = 0)
-summary(fit_sel)$r.squared # R^2
-yhat <- fitted(fit_sel)
-
-# Graphique Y vs Ŷ
-plot(Y, yhat, xlab = "Y observé", ylab = "Y chapeau")
-abline(0, 1, lty = 2, col = "red", lwd = 4)
+sum(prop[1:5])
 ```
 
 
-
-
-```{r}
-# X = matrice des explicatives centrées-réduites via prcomp plus haut
-# pca <- prcomp(X, center=TRUE, scale.=TRUE)
-
-Y <- dataa$Y
-Z <- as.data.frame(pca$x[, 1:4, drop = FALSE])               # scores PC1..PCm
-names(Z) <- paste0("PC", 1:4)
-
-
-fit_full <- lm(Y ~ ., data = Z)
-summary(fit_full)        # p-values (tests de Student par coefficient)
-R2  <- summary(fit_full)$r.squared
-R2a <- summary(fit_full)$adj.r.squared
-c(R2 = R2, R2_adj = R2a)
-
-
-```
-
-
-
-
+Je décide de garder les 4 composantes
 
 ```{r}
-## PCs déjà calculées
-# pca <- prcomp(X, center=TRUE, scale.=TRUE)
-# Y   <- dataa$Y
+# On extrait les composantes 
 
-# Composantes
-keep_idx  <- c(1, 2, 3, 4)
+Xpca <- pca$x[, 1:4]
+Yscale <- scale(Y)
 
-# Matrices des scores
-Z <- as.data.frame(pca$x[, keep_idx, drop = FALSE])
-names(Z) <- paste0("PC", keep_idx)
+# On fait la régression linéaire
+lm.fit <- lm(Yscale ~ Xpca - 1) # -1 pour enlever l'intercept
+summary(lm.fit)
 
-## 3) Modèle linéaire sur ces PCs
-fit   <- lm(Y ~ ., data = Z)
-yhat  <- fitted(fit)
-R2    <- summary(fit)$r.squared
-R2adj <- summary(fit)$adj.r.squared
-c(R2 = R2, R2_adj = R2adj)
-
-## 4) Graphe Y vs Ŷ
-plot(Y, yhat, pch = 16, cex = .7,
+# graphe de Y vs Y chapeau
+yhat <- fitted(lm.fit)
+plot(Yscale, yhat, pch = 16, cex = .7,
      xlab = "Y observé", ylab = "Y chapeau",
-     main = sprintf("Régression sur PCs : %s", paste(names(Z), collapse = ", ")))
+     main = sprintf("Régression sur PCs : %s", paste(colnames(Xpca), collapse = ", ")))
+abline(0, 1, lty = 2, lwd = 4, col = "red")
+
+```
+
+
+
+```{r}
+# avec un log pour voir
+
+Xpca <- pca$x[, 1:3]
+Y <- dataa$Y
+Ylog <- scale(log(Y+1))
+
+# remplacer les inf par des 0
+Ylog[is.infinite(Ylog)] <- 0
+
+# On fait la régression linéaire
+lm.fit <- lm(Ylog ~ Xpca -1 ) # -1 pour enlever l'intercept
+summary(lm.fit)
+
+# graphe de Y vs Y chapeau
+yhat <- fitted(lm.fit)
+plot(Yscale, yhat, pch = 16, cex = .7)
+abline(0, 1, lty = 2, lwd = 4, col = "red")
+
+```
+
+
+
+```{r}
+# On retrouve les coef de la regression
+beta_pca <- coef(lm.fit)[grep("Xpca", names(coef(lm.fit)))]
+beta_orig <- pca$rotation[, 1:3] %*% beta_pca
+colnames(beta_orig) <- "coefficients"
+beta_orig <- as.data.frame(beta_orig)
+beta_orig
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# PARTIE 3
+
+
+Ici, on partitionne les variables explicatives en deux thèmes: Photosynthèse (les EVI) et Géographie
+(tout le reste).
+
+
+```{r}
+# On crée deux dataframes, un pour chaque thème
+data_g <- data[, !(colnames(data) %in% grep("evi", colnames(data), value = TRUE))]
+data_e <- data[, colnames(data) %in% grep("evi", colnames(data), value = TRUE)]
+
+# ACP
+pca_g <- prcomp(data_g, center = TRUE, scale. = TRUE)
+pca_e <- prcomp(data_e, center = TRUE, scale. = TRUE)
+
+Y <- scale(dataa$Y)
+
+# ébouli des valeurs propres
+var_exp_g <- pca_g$sdev^2
+prop_g    <- var_exp_g / sum(var_exp_g)
+cumprop_g <- cumsum(prop_g)
+var_exp_e <- pca_e$sdev^2
+prop_e    <- var_exp_e / sum(var_exp_e)
+cumprop_e <- cumsum(prop_e)
+# barplot
+par(mfrow = c(1, 2))
+barplot(
+  prop_g,
+  names.arg = 1:length(prop_g),     # ajoute 1, 2, 3… comme noms
+  main = "Proportion de variance expliquée - Géographie",
+  xlab = "Composantes principales",
+  ylab = "Proportion de variance expliquée",
+  las = 2,                        # texte vertical si ça déborde
+  cex.names = 0.6,                 # taille réduite si trop de composantes
+  xlim = c(0, 15)
+)
+barplot(
+  prop_e,
+  names.arg = 1:length(prop_e),     # ajoute 1, 2, 3… comme noms
+  main = "Proportion de variance expliquée - EVI",
+  xlab = "Composantes principales",
+  ylab = "Proportion de variance expliquée",
+  las = 2,                        # texte vertical si ça déborde
+  cex.names = 0.6,                 # taille réduite si trop de composantes
+  xlim = c(0, 15)
+)
+
+
+
+
+```
+
+
+
+
+On garde 4 composantes pour geographie et 3 pour evi
+
+```{r}
+Xpca_g <- pca_g$x[, 1:4]
+Xpca_e <- pca_e$x[, 1:3]
+
+
+mlg <- lm(Ylog ~ Xpca_g + Xpca_e - 1)
+summary(mlg)
+
+# graphe de Y vs Y chapeau
+yhatg <- fitted(mlg)
+plot(Y, yhatg, pch = 16, cex = .7,
+     xlab = "Y observé", ylab = "Y chapeau",
+     main = sprintf("Régression sur PCs : %s", paste(colnames(Xpca_g), collapse = ", ")))
+abline(0, 1, lty = 2, lwd = 4, col = "red")
+
+```
+
+
+
+```{r}
+
+# deuxieme regression
+
+Xpca_g2 <- pca_g$x[, 1:3]
+Xpca_e2 <- pca_e$x[, 1:2]
+
+mlg2 <- lm(Ylog ~ Xpca_g2 + Xpca_e2 - 1)
+summary(mlg2)
+
+# graphe de Y vs Y chapeau
+yhatg2 <- fitted(mlg2)
+plot(Y, yhatg2, pch = 16, cex = .7,
+     xlab = "Y observé", ylab = "Y chapeau",
+     main = sprintf("Régression sur PCs : %s", paste(colnames(Xpca_g2), collapse = ", ")))
 abline(0, 1, lty = 2, lwd = 4, col = "red")
 
 
 
-summary(fit)
+```
 
+
+
+
+```{r}
+# Retrouver les coefficients des variables originelles dans le prédicteur linéaire y chapeau
+beta_pca_g <- coef(mlg2)[grep("Xpca_g2", names(coef(mlg2)))]
+beta_orig_g <- pca_g$rotation[, 1:3] %*% beta_pca_g
+colnames(beta_orig_g) <- "coefficients"
+beta_orig_g <- as.data.frame(beta_orig_g)
+beta_orig_g
+```
+
+
+
+
+
+# Partie 4
+
+Utiliser la régression PLS pour modéliser au mieux la densité (ou sa transformation). Vous
+utiliserez la validation croisée (de type Leave K out ou K-fold) pour déterminer le meilleur nombre de
+composantes
+
+```{r}
+
+# on utilise la librairie pls
+
+# a) Utiliser la régression PLS pour modéliser au mieux la densité (ou sa transformation). Vous
+# utiliserez la validation croisée (de type Leave K out ou K-fold) pour déterminer le meilleur nombre de
+# composantes.
+
+pls <- plsr(Ylog ~ as.matrix(data), ncomp = 20, validation = "CV")
+summary(pls)
+
+# plot de l'ébouli des valeurs propres
+validationplot(pls, val.type = "R2",type = "b")
+
+# EN NOIR C'EST 
 
 ```
