@@ -2,9 +2,9 @@ library(readr)
 library(plotmo)
 library(dplyr)
 library(ade4)
-library(caret)
 library(ClustOfVar)
 library(pls)
+library(caret)
 library(glmnet)
 library(FactoMineR)
 library(factoextra)
@@ -159,7 +159,7 @@ explicatives <- explicatives[,-37] # "geology.6" removed to avoid warning messag
 explicatives <- scale(explicatives)
 data <- data.frame(treedensity, explicatives)
 
-model <- plsr(treedensity ~., data=data, scale=TRUE, validation="CV", intercept=T) # K-Fold
+model <- plsr(treedensity ~., data=data, scale=TRUE, validation="CV") # K-Fold
 summary(model)
 
 # After 48 components, RMSE doesn't drop lower.
@@ -167,12 +167,12 @@ summary(model)
 # Between the best and worst RMSE, there is a 0.1322 gap.
 # Those are all very small RMSEs.
 
-validationplot(model, val.type="RMSEP")
+validationplot(model, val.type="RMSEP", xlab="Nombre de composantes", ylab="RMSE", main="")
 abline(v=8, col="red")
-abline(v=4, col="red") 
+abline(v=3, col="red")
 validationplot(model, val.type="R2")
 abline(v=8, col="red")
-abline(v=4, col="red") 
+abline(v=3, col="red") 
 
 # The 9-th component's RMSE increases by little (then decreases again), that means that 8 components might be optimal.
 # Visually, 4 components might be optimal also or even only 3!
@@ -442,7 +442,9 @@ ggplot(df_circle, aes(x = Comp3, y = Comp4, label = Variable)) +
 # linear regressors
 coef <- data.frame(model$coefficients)
 colnames(coef) <- c("Comp1", "Comp2", "Comp3", "Comp4")
-write_delim(coef, "pls_coef.csv", delim=";")
+coef_sum <- data.frame(rowSums(coef))
+colnames(coef_sum) <- "treedensity"
+write.csv(coef_sum, "pls_coef.csv", dec=".", row.names=T, col.names=T)
 
 ## Ridge
 # LASSO Practical from GLM course
@@ -461,10 +463,10 @@ model.ridge.tune$results[model.ridge.tune$results[, 2] == lambda_opt_ridge, ]
 glmnet(explicatives, treedensity, family = "gaussian", lambda = lambda_opt_ridge, alpha = 0)$beta 
 plot_glmnet(model.ridge, label = 5, s = lambda_opt_ridge)
 
-ridge_coef <- data.frame(as.vector(glmnet(explicatives, treedensity, family = "gaussian", lambda = lambda_opt_ridge, alpha = 1)$beta))
+ridge_coef <- data.frame(as.vector(glmnet(explicatives, treedensity, family = "gaussian", lambda = lambda_opt_ridge, alpha = 0)$beta))
 colnames(ridge_coef) <- "treedensity"
 rownames(ridge_coef) <- rownames(df_vars)
-write_delim(ridge_coef, "ridge_coef.csv", delim=";")
+write.csv(ridge_coef, "ridge_coef.csv", dec=".", row.names=T, col.names=T)
 
 ## LASSO
 model.lasso <- glmnet(explicatives, treedensity, family = "gaussian", nlambda = 500, alpha = 1)
@@ -479,10 +481,14 @@ model.lasso.tune <- train(
 
 lamba_opt_lasso <- as.numeric(model.lasso.tune$bestTune[2])
 model.lasso.tune$results[model.lasso.tune$results[, 2] == lamba_opt_lasso, ] 
-glmnet(explicatives, treedensity, family = "gaussian", lambda = lamba_opt_lasso, alpha = 0)$beta 
+glmnet(explicatives, treedensity, family = "gaussian", lambda = lamba_opt_lasso, alpha = 1)$beta 
 plot_glmnet(model.lasso, label = 5, s = lamba_opt_lasso)
 
-lasso_coef <- data.frame(as.vector(glmnet(explicatives, treedensity, family = "gaussian", lambda = lamba_opt_lasso, alpha = 0)$beta))
+lasso_coef <- data.frame(as.vector(glmnet(explicatives, treedensity, family = "gaussian", lambda = lamba_opt_lasso, alpha = 1)$beta))
 colnames(lasso_coef) <- "treedensity"
 rownames(lasso_coef) <- rownames(df_vars)
-write_delim(lasso_coef, "lasso_coef.csv", delim=";")
+write.csv(lasso_coef, "lasso_coef.csv", dec=".", row.names=T, col.names=T)
+
+
+
+
