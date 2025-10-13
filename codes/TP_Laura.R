@@ -1,11 +1,8 @@
 library(readr)
-library(plotmo)
 library(dplyr)
+library(tidyr)
 library(ade4)
-library(ClustOfVar)
 library(pls)
-library(caret)
-library(glmnet)
 library(FactoMineR)
 library(factoextra)
 
@@ -54,7 +51,6 @@ vif_values <- vif(model)
 barplot(vif_values, main = "VIF Values", col = "steelblue")
 abline(h = 5, lwd = 3, lty = 2)
 
-library(MASS)
 var <- cor(data)
 var_inv <- ginv(var) 
 colnames(var_inv) <- colnames(data)
@@ -156,10 +152,13 @@ corrplot(var_inv,method='number',is.corr = F) # un outlier ?
 
 treedensity <- scale(treedensity)
 explicatives <- explicatives[,-37] # "geology.6" removed to avoid warning message "In formals(fun) : argument is not a function" because of linear dependence
-explicatives <- scale(explicatives)
+
+is_binary <- sapply(explicatives, function(x) length(unique(x)) == 2 && all(unique(x) %in% c(0, 1)))
+is_continuous <- !is_binary
+explicatives[, is_continuous] <- scale(explicatives[, is_continuous])
 data <- data.frame(treedensity, explicatives)
 
-model <- plsr(treedensity ~., data=data, scale=TRUE, validation="CV") # K-Fold
+model <- plsr(treedensity ~., data=data, validation="CV") # K-Fold
 summary(model)
 
 # After 48 components, RMSE doesn't drop lower.
@@ -207,6 +206,19 @@ contrib <- sweep(cos2, 2, colSums(cos2), FUN = "/") * 100
 round(cos2, 3)
 round(contrib, 2)
 
+contrib_df <- as.data.frame(contrib)
+contrib_df$Variable <- rownames(contrib_df)
+contrib_long <- contrib_df %>%
+  pivot_longer(
+    cols = -Variable,
+    names_to = "Component",
+    values_to = "Contribution"
+  ) %>%
+  filter(Contribution > 3.39) %>%
+  arrange(desc(Contribution))
+contrib_long <- contrib_long %>%
+  mutate(Contribution = round(Contribution, 2))
+
 df_vars <- as.data.frame(cor_vars_comps[, 1:4])
 df_vars$Variable <- rownames(df_vars)
 df_vars$Type <- "Prédicteurs"
@@ -242,6 +254,7 @@ df_circle$ctr_34 <- df_circle$cos2_34 / sum(df_circle$cos2_34) * 100
 
 
 # 1 & 2
+library(ggplot2)
 ggplot(df_circle, aes(x = Comp1, y = Comp2, label = Variable)) +
   geom_segment(aes(xend = 0, yend = 0, color = cos2_12)) +
   geom_point(aes(color = cos2_12), size = 3) +
@@ -448,6 +461,9 @@ write.csv(coef_sum, "pls_coef.csv", dec=".", row.names=T, col.names=T)
 
 ## Ridge
 # LASSO Practical from GLM course
+library(glmnet)
+library(caret)
+library(plotmo)
 model.ridge <- glmnet(explicatives, treedensity, family = "gaussian", nlambda = 500, alpha = 0)
 model.ridge
 plot_glmnet(model.ridge, label = 5)
@@ -468,6 +484,10 @@ colnames(ridge_coef) <- "treedensity"
 rownames(ridge_coef) <- rownames(df_vars)
 write.csv(ridge_coef, "ridge_coef.csv", dec=".", row.names=T, col.names=T)
 
+ridge_metrics <- subset(model.ridge.tune$results, lambda == lambda_opt_ridge)[, c("RMSE", "Rsquared")]
+ridge_metrics
+nrow(explicatives) * ridge_metrics$RMSE^2      # PRESS
+
 ## LASSO
 model.lasso <- glmnet(explicatives, treedensity, family = "gaussian", nlambda = 500, alpha = 1)
 model.lasso
@@ -479,16 +499,18 @@ model.lasso.tune <- train(
   tuneGrid = data.frame(alpha = 0, lambda = model.lasso$lambda)
 )
 
-lamba_opt_lasso <- as.numeric(model.lasso.tune$bestTune[2])
-model.lasso.tune$results[model.lasso.tune$results[, 2] == lamba_opt_lasso, ] 
-glmnet(explicatives, treedensity, family = "gaussian", lambda = lamba_opt_lasso, alpha = 1)$beta 
-plot_glmnet(model.lasso, label = 5, s = lamba_opt_lasso)
+lambda_opt_lasso <- as.numeric(model.lasso.tune$bestTune[2])
+model.lasso.tune$results[model.lasso.tune$results[, 2] == lambda_opt_lasso, ] 
+glmnet(explicatives, treedensity, family = "gaussian", lambda = lambda_opt_lasso, alpha = 1)$beta 
+plot_glmnet(model.lasso, label = 5, s = lambda_opt_lasso)
 
 lasso_coef <- data.frame(as.vector(glmnet(explicatives, treedensity, family = "gaussian", lambda = lamba_opt_lasso, alpha = 1)$beta))
 colnames(lasso_coef) <- "treedensity"
 rownames(lasso_coef) <- rownames(df_vars)
 write.csv(lasso_coef, "lasso_coef.csv", dec=".", row.names=T, col.names=T)
 
-
+lasso_metrics <- subset(model.lasso.tune$results, lambda == lambda_opt_lasso)[, c("RMSE", "Rsquared")]
+lasso_metrics
+nrow(explicatives) * lasso_metrics$RMSE^2      # PRESS
 
 

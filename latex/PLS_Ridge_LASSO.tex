@@ -85,13 +85,11 @@
 \listoftables
 \newpage
 
-\section{Calculs de variables}
-
 \section{Régression PLS}
 
 La régression PLS (Partial Least Squares) est une méthode de régression qui combine des aspects de l'analyse en composantes principales et de la régression linéaire. Elle est particulièrement utile lorsque les prédicteurs sont nombreux et fortement colinéaires comme l'est la méthode vue précédemment, la PCR (Principal Component Regression).\\
 
-Nous allons d'abord déterminer par validation croisée le nombre "optimal" de composantes PLS à utiliser pour expliquer la variance de variable `treedensity` parmi 59 variables explicatives. Nous allons ensuite interprêter les composantes comme nous le ferions pour une PCA (Principal Component Analysis) et enfin comparer les résultats obtenus avec ceux de la PCR.
+Nous allons d'abord déterminer par validation croisée le nombre "optimal" de composantes PLS à utiliser pour expliquer la variance de variable \texttt{'treedensity'} parmi 59 variables explicatives. Il y en a 59 car l'une des variables de géologie a été ôtée pour éviter les "avertissements" sous R (\texttt{'warnings'}) causés par la dépendance linéaire. Nous allons ensuite interpréter les composantes comme nous le ferions pour une PCA (Principal Component Analysis) et enfin comparer les résultats obtenus avec ceux de la PCR.
 
 \subsection{Validation croisée}
 
@@ -100,6 +98,7 @@ Nous lançons la commande :
     model <- plsr(treedensity ~ ., data = data, scale = TRUE, validation = "CV")
     summary(model)
 \end{verbatim}
+
 \par Il s'agit de la validation croisée de type 10-fold, c'est-à-dire que les données sont divisées en 10 sous-ensembles. Le modèle est entraîné sur 9 de ces sous-ensembles et testé sur le 10ème. Ce processus est répété 10 fois, chaque sous-ensemble servant une fois de test. 
 \par Afin de déduire le nombre optimal de composantes, nous allons observer les métriques de validation (RMSE et R2) en fonction du nombre de composantes. Nous obtenons les graphiques suivants :
 
@@ -124,24 +123,19 @@ Des droites verticales ont été ajoutées pour 4 et 8 composantes. Nous remarqu
 
 \begin{table}[H]
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{|
->{\columncolor[HTML]{C0C0C0}}l |
->{\columncolor[HTML]{FFFE65}}l |
->{\columncolor[HTML]{FFFE65}}l |
->{\columncolor[HTML]{FFFE65}}l |l|l|l|l|l|
->{\columncolor[HTML]{FFFE65}}l |l|}
+\begin{tabular}{|>{\columncolor[HTML]{C0C0C0}}l|>{\columncolor[HTML]{FFFE65}}l|>{\columncolor[HTML]{FFFE65}}l|>{\columncolor[HTML]{FFFE65}}l|l|l|l|l|l|l|l|}
 \hline
 \textbf{Composantes}                & \cellcolor[HTML]{C0C0C0}\textbf{1} & \cellcolor[HTML]{C0C0C0}\textbf{2} & \cellcolor[HTML]{C0C0C0}\textbf{3} & \cellcolor[HTML]{C0C0C0}\textbf{4} & \cellcolor[HTML]{C0C0C0}\textbf{5} & \cellcolor[HTML]{C0C0C0}\textbf{6} & \cellcolor[HTML]{C0C0C0}\textbf{7} & \cellcolor[HTML]{C0C0C0}\textbf{8} & \cellcolor[HTML]{C0C0C0}\textbf{9} & \cellcolor[HTML]{C0C0C0}\textbf{10} \\ \hline
-\textbf{Variance expliquée d'X (\%)} & 19.36                              & 15.14                              & 8.69                               & 4.25                               & 2.35                               & 3.95                               & 1.98                               & 2.3                                & 2.9                                & 2.04                                \\ \hline
-\textbf{Variance cumulée d'X (\%)}   & 19.36                              & 34.50                              & 43.19                              & 47.44                              & 49.79                              & 53.74                              & 55.72                              & 58.02                              & 60.92                              & 62.96                               \\ \hline
-\textbf{Variance expliquée d'Y (\%)} & 17.78                              & 3.75                               & 2.08                               & 2.6                                & 2.99                               & 0.74                               & 0.61                               & 0.41                               & 0.25                               & 0.24                                \\ \hline
-\textbf{Variance cumulée d'Y (\%)}   & 17.78                              & 21.13                              & 23.21                              & 25.81                              & 28.50                              & 29.24                              & 29.85                              & 30.26                              & 30.51                              & 30.75                               \\ \hline
+\textbf{Variance expliquée d'X (\%)} & 20.24 & 16.16 & 8.61  & 4.21  & 2.52 & 4.26 & 2.13 & 2.15 & 2.72 & 1.91   \\ \hline
+\textbf{Variance cumulée d'X (\%)}   & 20.24 & 36.40 & 45.01 & 49.22 & 51.74  & 56.00 & 58.13& 60.28 & 63.00 & 64.91 \\ \hline
+\textbf{Variance expliquée d'Y (\%)} & 17.60 & 3.14 & 2.11 & 2.6& 2.54 & 0.66 & 0.7 & 0.6 & 0.35  & 0.42 \\ \hline
+\textbf{Variance cumulée d'Y (\%)}   & 17.60 & 20.74 & 22.85 & 25.45 & 27.99 & 28.65  & 29.35 & 29.95 & 30.3 & 30.72 \\ \hline
 \end{tabular}%
 }
 \caption{Variance expliquée par les 10 premières composantes PLS}
 \end{table}
 
-Nous lisons que 4 composantes expliquent environ 47.44\% de la variance d'X et 25.81\% de la variance d'Y, tandis que 8 composantes expliquent environ 58.02\% de la variance d'X et 30.26\% de la variance d'Y. Cependant, nous nous apercevons que la composante 9 a une variance expliquée d'X de 2.9\%, ce qui est supérieur à celle de la composante 8 (2.3\%) mais aussi que les trois premières composantes expliquent déjà 43.19\% de la variance d'X, soit seulement 4.25\% d'écart avec la composante 4. Pour des raisons de gestion du temps, nous retenons donc 4 composantes dans la suite de l'analyse. Il sera intéressant de regarder les variables contributrices de ces composantes pour voir si elles apportent des informations différentes, et peut-être, à ce moment-là, nous pourrons nous restreindre à 3 composantes.
+Nous lisons que 4 composantes expliquent environ 49.22\% de la variance d'X et 25.45\% de la variance d'Y, tandis que 8 composantes expliquent environ 60.28\% de la variance d'X et 29.95\% de la variance d'Y. Cependant, nous nous apercevons que les trois premières composantes expliquent déjà 43.19\% de la variance d'X, soit seulement 4.25\% d'écart avec la composante 4. Nous retenons donc 4 composantes dans la suite de l'analyse. Il sera intéressant de regarder les variables contributrices de ces composantes pour voir si elles apportent des informations différentes, et peut-être, à ce moment-là, nous pourrons nous restreindre à 3 composantes.
 
 \subsection{Interprétation des composantes}
 
@@ -199,7 +193,7 @@ Regardons deux à deux les corrélations entre les composantes PLS et les variab
 \label{fig:cos2_1}
 \end{figure}
 
-Sur la première figure, nous remarquons deux faisceaux regroupant les variables de pluviométrie hivernales d'un côté et estivales de l'autre, ce qui confirme l'idée d'un gradient climatique. La variable `treedensity` semble plutôt corrélée à la saison estivale. Un faisceau bien plus large des variables de photosynthèse se dessine proche du cercle afin de représenter la composante 2. Sur la seconde figure, nous remarquons que les variables EVI s'opposent à la variable réponse `treedensity`, ce qui est logique puisque plus la densité d'arbres est élevée, moins la végétation au sol est visible. 
+Sur la première figure, nous remarquons deux faisceaux regroupant les variables de pluviométrie hivernales d'un côté et estivales de l'autre, ce qui confirme l'idée d'un gradient climatique. La variable \texttt{'treedensity'} semble plutôt corrélée à la saison estivale. Un faisceau bien plus large des variables de photosynthèse se dessine proche du cercle afin de représenter la composante 2. Sur la seconde figure, nous remarquons que les variables EVI s'opposent à la variable réponse \texttt{'treedensity'}, ce qui est logique puisque plus la densité d'arbres est élevée, moins la végétation au sol est visible. 
 
 \begin{figure}[H]
 \centering
@@ -218,7 +212,7 @@ Sur la première figure, nous remarquons deux faisceaux regroupant les variables
 \label{fig:cos2_2}
 \end{figure}
 
-Sur la première figure, la majorité des variables longent la composante 1. Les variables de latitude et de longitude sortent du lot : la variable `treedensity` semble corrélée à la latitude et décorrélée à la longitude. Sur la seconde figure, les variables EVI sont bien regroupées autour de la composante 2 mais l'interprétation par rapport à `treedensity` est moins claire que précédemment car les variables sont dispersées autour d'elle et bien trop éloignées du cercle de corrélation.
+Sur la première figure, la majorité des variables longent la composante 1. Les variables de latitude et de longitude sortent du lot : la variable \texttt{'treedensity'} semble corrélée à la latitude et décorrélée à la longitude. Sur la seconde figure, les variables EVI sont bien regroupées autour de la composante 2 mais l'interprétation par rapport à \texttt{'treedensity'} est moins claire que précédemment car les variables sont dispersées autour d'elle et bien trop éloignées du cercle de corrélation.
 
 \begin{figure}[H]
 \centering
@@ -237,7 +231,7 @@ Sur la première figure, la majorité des variables longent la composante 1. Les
 \label{fig:cos2_1}
 \end{figure}
 
-Sur la première figure, les variables de précipitations estivales et les variables de géologie sont négativement corrélées à la variable `treedensity` tandis que les variables de précipitations hivernales sont positivement corrélées. Les variables EVI sont plutôt décorrélées avec la variable réponse. Sur la seconde figure, l'interprétation est presque impossible car les variables sont très dispersées et éloignées du cercle de corrélation. Cependant, les variables de pluviométrie du mois de mars semblent positivement corrélées à la variable `treedensity`, en plus d'être contributrices aux deux composantes.
+Sur la première figure, les variables de précipitations estivales et les variables de géologie sont négativement corrélées à la variable \texttt{'treedensity'} tandis que les variables de précipitations hivernales sont positivement corrélées. Les variables EVI sont plutôt décorrélées avec la variable réponse. Sur la seconde figure, l'interprétation est presque impossible car les variables sont très dispersées et éloignées du cercle de corrélation. Cependant, les variables de pluviométrie du mois de mars semblent positivement corrélées à la variable \texttt{'treedensity'}, en plus d'être contributrices aux deux composantes.
 
 \subsection{Comparaison avec la PCR}
 
@@ -302,7 +296,17 @@ pluvio\_2\_carre & -0.1287 & & & evi\_20 & -0.0117 \\
 \label{tab:pls_coef}
 \end{table}
 
-\par Tandis que les coefficients PCR sont :
+\par De nombreux coefficients sont négatifs bien que proches de zéro, ce qui signifie que l'augmentation de la variable explicative associée entraîne une diminution de la variable réponse \texttt{'treedensity'}. Il semblerait donc que :
+\begin{itemize}
+    \item la pluie en été permet le développement de la croissance des arbres mais que la pluie pour le reste de l'année n'y est pas favorable ;
+    \item la photosynthèse est moins évidente dans les zones très arborées ;
+    \item la position topographique et géographique est importante, en particulier l'altitude et la latitude ayant les coefficients les plus éloignés de zéro, impliquant une densité d'arbres plus élevée en altitude et à l'est de la zone d'étude ;
+    \item la géologie influe positivement sur la densité d'arbres, à défaut du type 5 qui, nous le rappelons, est une variable contributrice à la troisième composante et est donc à prendre en compte.
+\end{itemize} 
+
+\par La variable EVI 1 sort du lot avec un coefficient négatif significatif comparé aux autres, il pourrait être intéressant d'étudier moins de variables en gardant celle-ci, les variables topographiques et quelques variables de précipitations au carré.\\
+
+Nous avions obtenu plus tôt les coefficients PCR suivants :
 
 \begin{table}[H]
 \centering
@@ -363,6 +367,10 @@ pluvio\_2\_carre & -0.1268 & & & evi\_20 & 0.0164 \\
 \label{tab:pcr_coef}
 \end{table}
 
+\par S'il y a toujours une majorité de coefficients négatifs, nous observons que les variables EVI sont moins nombreuses à être négatives et, pour l'ensemble des variables, leurs coefficients sont plus éloignés de zéro que ceux de la PLS. Nous remarquons que les variables topographiques (altitude, latitude et longitude) ont des coefficients similaires dans les deux méthodes. Les variables de géologie restent peu influentes. La variable de précipitation sur un an (\texttt{'pluvio\_yr'}) est bien plus éloignée de zéro que pour la PLS, il se peut donc que la PCR ne traite pas aussi efficacement les multicollinéarités que la PLS. \\
+
+Nous pouvons en conclure que les deux méthodes n'attribuent pas la même importance aux variables explicatives, ce qui peut s'expliquer par le fait que la PCR maximise la variance expliquée d'X tandis que la PLS maximise la covariance entre X et Y. À l'instar d'une régression PLS, nous verrons dans les méthodes suivantes qu'il y a un avantage à avoir des coefficients plus proches de zéro, voire égaux à zéro.
+
 \section{Régressions pénalisées}
 
 Afin de traiter la multicolinéarité entre les variables explicatives, il existe encore d'autres types de méthodes que nous pouvons tester. Nous entendons par là les méthodes de régression pénalisée Ridge et LASSO. Ces méthodes ajoutent une pénalité aux coefficients de régression pour réduire leur variance et améliorer la stabilité du modèle. Nous allons d'abord déterminer par validation croisée le paramètre de régularisation optimal pour chaque méthode, puis garder les coefficients obtenus pour une comparaison finale de tous les résultats.
@@ -380,7 +388,7 @@ Nous lançons la commande :
     )
 \end{verbatim}
 
-\par Il s'agit cette fois d'une validation croisée de type 5-fold répétée 100 fois. $alpha = 0$ indique que nous utilisons la régression Ridge. Le paramètre de régularisation $\lambda$ optimal (celui minimisant le RMSE) est de 0.0362954. Nous obtenons les coefficients suivants :
+\par Il s'agit cette fois d'une validation croisée de type 5-fold répétée 100 fois. \texttt{alpha = 0} indique que nous utilisons la régression Ridge. Le paramètre de régularisation $\lambda$ optimal (celui minimisant le RMSE) est de 0.0362954. Nous obtenons les coefficients suivants :
 
 \begin{table}[H]
 \centering
@@ -441,7 +449,9 @@ pluvio\_2\_carre & -0.0106 &  &  & evi\_20 & -0.0075 \\
 \label{tab:ridge_coef}
 \end{table}
 
-\par La régression Ridge conserve tous les prédicteurs avec des coefficients non-nuls, caractéristique de la pénalité L2 qui réduit mais n'annule pas les coefficients. Les variables les plus influentes sont evi\_1 (-0.26), lat\_carre (0.255), et pluvio\_3\_carre (0.187). La régression Ridge produit un modèle dense avec les 59 coefficients non-nuls, incluant des variables géographiques, géologiques et météorologiques.
+\par La régression Ridge conserve tous les prédicteurs avec des coefficients non-nuls, caractéristique de la pénalité L2 qui réduit mais n'annule pas les coefficients. 
+\par Cette fois encore, les coefficients sont majoritairement négatifs, indiquant que l'augmentation de nombreuses variables explicatives entraîne une diminution de la variable réponse \texttt{'treedensity'}. Les variables de pluviométrie ont des coefficients moins importants et il n'y a plus cette distinction entre pluie d'été et pluie annuelle. Les variables topographiques, mise à part la latitude et la latitude au carré, ne sont plus aussi importantes : la position géographique n'a plus autant d'influence que le niveau au-dessus de la mer. Nous notons un certain équilibre dans les signes des coefficients des variables EVI.
+\par La régression Ridge semble moins tranchée que les méthodes précédentes dans l'importance attribuée aux variables explicatives, son interprétation est donc plus délicate.
 
 \subsection{Régression LASSO}
 
@@ -490,6 +500,17 @@ geology.3 & 0.0219 & evi\_7 & -0.0076 \\
 \label{tab:lasso_coef}
 \end{table}
 
-\par La régression LASSO produit un modèle beaucoup plus sparse que Ridge, avec seulement 16 coefficients non-nuls contre 59 pour Ridge. La pénalité L1 du LASSO force de nombreux coefficients à zéro exactement, effectuant une sélection automatique de variables. Les coefficients les plus importants sont lat\_carre (0.271), evi\_1 (-0.168), et evi\_6 (0.113), confirmant l'importance des variables géographiques quadratiques et des indices de végétation pour prédire la densité d'arbres.
+\par La régression LASSO produit un modèle beaucoup plus sparse que Ridge, avec seulement 16 coefficients non-nuls contre 59 pour Ridge. La pénalité L1 du LASSO force de nombreux coefficients à zéro exactement, effectuant une sélection automatique de variables. 
+\par Nous remarquons que la latitude au carré, l'EVI 1 et l'EVI 6 sont les plus importantes pour expliquer la variable réponse \texttt{'treedensity'}. Quelques variables de pluviométrie au carré sont également retenues. Nous notons que deux variables de géologie ont été retenues alors qu'aucune autre méthode ne semblait y donner de l'importance. Parmi les variables retenues, la moitié est positive et l'autre moitié négative.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Pour le tableau de comparaison final %
+% R2 & PRESS & RMSE % (Validation)
+% PLS (4 comp.) %
+% 0.181331 & 814.3799 & 0.9044  %
+% Ridge %
+% 0.2427762 & 761.2849 & 0.8725164 % 
+% LASSO %
+% 0.2411223 & 762.9338 & 0.8734608
 
 \end{document}
