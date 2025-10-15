@@ -89,17 +89,18 @@
 
 La régression PLS (Partial Least Squares) est une méthode de régression qui combine des aspects de l'analyse en composantes principales et de la régression linéaire. Elle est particulièrement utile lorsque les prédicteurs sont nombreux et fortement colinéaires comme l'est la méthode vue précédemment, la PCR (Principal Component Regression).\\
 
-Nous allons d'abord déterminer par validation croisée le nombre "optimal" de composantes PLS à utiliser pour expliquer la variance de variable \texttt{'treedensity'} parmi 59 variables explicatives. Il y en a 59 car l'une des variables de géologie a été ôtée pour éviter les "avertissements" sous R (\texttt{'warnings'}) causés par la dépendance linéaire. Nous allons ensuite interpréter les composantes comme nous le ferions pour une PCA (Principal Component Analysis) et enfin comparer les résultats obtenus avec ceux de la PCR.
+Nous allons d'abord déterminer par validation croisée le nombre "optimal" de composantes PLS à conserver pour expliquer à la fois la variance de l'ensemble des 60 variables explicatives et la variance de la variable \texttt{'treedensity'}. Il y en a 59 car l'une des variables de géologie a été ôtée pour éviter les "avertissements" sous R (\texttt{'warnings'}) causés par la dépendance linéaire. Nous allons ensuite interpréter les composantes comme nous le ferions pour une PCA (Principal Component Analysis) et enfin comparer les résultats obtenus avec ceux de la PCR.
 
 \subsection{Validation croisée}
 
 Nous lançons la commande :
 \begin{verbatim}
-    model <- plsr(treedensity ~ ., data = data, scale = TRUE, validation = "CV")
+    model <- plsr(treedensity ~ ., data = explicatives, scale = FALSE, 
+        intercept = FALSE, validation = "CV")
     summary(model)
 \end{verbatim}
 
-\par Il s'agit de la validation croisée de type 10-fold, c'est-à-dire que les données sont divisées en 10 sous-ensembles. Le modèle est entraîné sur 9 de ces sous-ensembles et testé sur le 10ème. Ce processus est répété 10 fois, chaque sous-ensemble servant une fois de test. 
+\par Il s'agit de la validation croisée de type 10-fold, c'est-à-dire que les données sont divisées en 10 sous-ensembles. Le modèle est entraîné sur 9 de ces sous-ensembles et testé sur le 10-ème. Ce processus est répété 10 fois, chaque sous-ensemble servant une fois de test. 
 \par Afin de déduire le nombre optimal de composantes, nous allons observer les métriques de validation (RMSE et R2) en fonction du nombre de composantes. Nous obtenons les graphiques suivants :
 
 \begin{figure}[H]
@@ -119,62 +120,67 @@ Nous lançons la commande :
 \label{fig:rmse_r2}
 \end{figure}
 
-Des droites verticales ont été ajoutées pour 4 et 8 composantes. Nous remarquons que le RMSE diminue rapidement jusqu'à 4 composantes, puis plus lentement jusqu'à 8 composantes, avant de se stabiliser. Le R2 augmente rapidement jusqu'à 4 composantes, puis plus lentement jusqu'à 8 composantes, avant de se stabiliser également. Regardons la variance expliquée pour les 10 premières composantes afin de préciser notre choix :
+Des droites verticales ont été ajoutées pour 6, 18, 21, 44 et 51 composantes, soit à chaque décrochement des courbes. Nous remarquons que le RMSE diminue rapidement jusqu'à 6 composantes, puis plus lentement et progressivement jusqu'à 51 composantes, avant de se stabiliser. Le R2 augmente rapidement jusqu'à 6 composantes, puis plus lentement jusqu'à 51 composantes, avant de se stabiliser également. Regardons la variance expliquée pour les premières composantes afin de préciser notre choix :
 
 \begin{table}[H]
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{|>{\columncolor[HTML]{C0C0C0}}l|>{\columncolor[HTML]{FFFE65}}l|>{\columncolor[HTML]{FFFE65}}l|>{\columncolor[HTML]{FFFE65}}l|l|l|l|l|l|l|l|}
+\begin{tabular}{|l|c|c|c|c|c|c|c|c|c|c|}
 \hline
-\textbf{Composantes}                & \cellcolor[HTML]{C0C0C0}\textbf{1} & \cellcolor[HTML]{C0C0C0}\textbf{2} & \cellcolor[HTML]{C0C0C0}\textbf{3} & \cellcolor[HTML]{C0C0C0}\textbf{4} & \cellcolor[HTML]{C0C0C0}\textbf{5} & \cellcolor[HTML]{C0C0C0}\textbf{6} & \cellcolor[HTML]{C0C0C0}\textbf{7} & \cellcolor[HTML]{C0C0C0}\textbf{8} & \cellcolor[HTML]{C0C0C0}\textbf{9} & \cellcolor[HTML]{C0C0C0}\textbf{10} \\ \hline
-\textbf{Variance expliquée d'X (\%)} & 20.24 & 16.16 & 8.61  & 4.21  & 2.52 & 4.26 & 2.13 & 2.15 & 2.72 & 1.91   \\ \hline
-\textbf{Variance cumulée d'X (\%)}   & 20.24 & 36.40 & 45.01 & 49.22 & 51.74  & 56.00 & 58.13& 60.28 & 63.00 & 64.91 \\ \hline
-\textbf{Variance expliquée d'Y (\%)} & 17.60 & 3.14 & 2.11 & 2.6& 2.54 & 0.66 & 0.7 & 0.6 & 0.35  & 0.42 \\ \hline
-\textbf{Variance cumulée d'Y (\%)}   & 17.60 & 20.74 & 22.85 & 25.45 & 27.99 & 28.65  & 29.35 & 29.95 & 30.3 & 30.72 \\ \hline
+\cellcolor[HTML]{C0C0C0}\textbf{Composantes} & \cellcolor[HTML]{FFFE65}\textbf{1} & \cellcolor[HTML]{FFFE65}\textbf{2} & \cellcolor[HTML]{FFFE65}\textbf{3} & \cellcolor[HTML]{FFFE65}\textbf{4} & \cellcolor[HTML]{FFFE65}\textbf{5} & \cellcolor[HTML]{C0C0C0}\textbf{6} & \cellcolor[HTML]{C0C0C0}\textbf{7} & \cellcolor[HTML]{C0C0C0}\textbf{8} & \cellcolor[HTML]{C0C0C0}\textbf{9} & \cellcolor[HTML]{C0C0C0}\textbf{10} \\ \hline
+\cellcolor[HTML]{C0C0C0}\textbf{Variance expliquée d'X (\%)} & \cellcolor[HTML]{FFFE65}30.84 & \cellcolor[HTML]{FFFE65}20.95 & \cellcolor[HTML]{FFFE65}4.80 & \cellcolor[HTML]{FFFE65}11.50 & \cellcolor[HTML]{FFFE65}6.63 & 3.39 & 1.50 & 1.62 & 2.60 & 1.26 \\ \hline
+\cellcolor[HTML]{C0C0C0}\textbf{Variance cumulée d'X (\%)} & \cellcolor[HTML]{FFFE65}30.84 & \cellcolor[HTML]{FFFE65}51.79 & \cellcolor[HTML]{FFFE65}56.59 & \cellcolor[HTML]{FFFE65}68.09 & \cellcolor[HTML]{FFFE65}74.72 & 78.11 & 79.61 & 81.23 & 83.83 & 85.09 \\ \hline
+\cellcolor[HTML]{C0C0C0}\textbf{Variance expliquée d'Y (\%)} & \cellcolor[HTML]{FFFE65}19.57 & \cellcolor[HTML]{FFFE65}3.24 & \cellcolor[HTML]{FFFE65}4.21 & \cellcolor[HTML]{FFFE65}1.31 & \cellcolor[HTML]{FFFE65}1.40 & 0.93 & 0.96 & 0.48 & 0.18 & 0.22 \\ \hline
+\cellcolor[HTML]{C0C0C0}\textbf{Variance cumulée d'Y (\%)} & \cellcolor[HTML]{FFFE65}19.57 & \cellcolor[HTML]{FFFE65}22.81 & \cellcolor[HTML]{FFFE65}27.02 & \cellcolor[HTML]{FFFE65}28.33 & \cellcolor[HTML]{FFFE65}29.73 & 30.66 & 31.62 & 32.10 & 32.28 & 32.50 \\ \hline
 \end{tabular}%
 }
 \caption{Variance expliquée par les 10 premières composantes PLS}
 \end{table}
 
-Nous lisons que 4 composantes expliquent environ 49.22\% de la variance d'X et 25.45\% de la variance d'Y, tandis que 8 composantes expliquent environ 60.28\% de la variance d'X et 29.95\% de la variance d'Y. Cependant, nous nous apercevons que les trois premières composantes expliquent déjà 43.19\% de la variance d'X, soit seulement 4.25\% d'écart avec la composante 4. Nous retenons donc 4 composantes dans la suite de l'analyse. Il sera intéressant de regarder les variables contributrices de ces composantes pour voir si elles apportent des informations différentes, et peut-être, à ce moment-là, nous pourrons nous restreindre à 3 composantes.
+Nous lisons que 6 composantes expliquent environ 78.11\% de la variance d'X et 30.66\% de la variance d'Y. Cependant, nous nous apercevons que les cinq premières composantes expliquent déjà 74.72\% de la variance d'X, soit seulement 3.39\% d'écart avec la composante 5. Nous pouvons donc retenir soit 5 soit 6 composantes dans la suite de l'analyse, compte tenu des résultats graphiques et numériques. Il sera intéressant de regarder les variables contributrices à ces composantes pour voir si elles apportent des informations différentes, et peut-être, à ce moment-là, nous pourrions raisonnablement nous restreindre à 5 composantes.
 
 \subsection{Interprétation des composantes}
 
-Comme il y a 59 variables explicatives dans notre jeu de données, nous allons regarder les contributions des variables aux 4 premières composantes PLS et nous noterons seulement les variables contributrices (c'est-à-dire celles dont la contribution est deux fois supérieure à la moyenne, soit ici $2\times\frac{100}{59} \approx 3.39\%$) :
+Comme il y a 60 variables explicatives dans notre jeu de données, nous allons regarder les contributions des variables aux 6 premières composantes PLS et nous noterons seulement les variables les plus contributrices (c'est-à-dire celles dont la contribution est deux fois supérieure à la moyenne, soit ici $2\times\frac{100}{60} \approx 3.34\%$) :
 
 \begin{table}[H]
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{ll|ll|llll}
+\begin{tabular}{|ll|llllllllll}
 \hline
 \rowcolor[HTML]{C0C0C0} 
-\multicolumn{2}{|l|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 1}}                          & \multicolumn{2}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 2}}                          & \multicolumn{2}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 3}}                                                                       & \multicolumn{2}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 4}}                                                                       \\ \hline
+\multicolumn{2}{|c|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 1}}                          & \multicolumn{2}{c|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 2}}                                                                       & \multicolumn{2}{c|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 3}}                                                                       & \multicolumn{2}{c|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 4}}                                                                       & \multicolumn{2}{c|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 5}}                                                                       & \multicolumn{2}{c|}{\cellcolor[HTML]{C0C0C0}\textbf{Composante 6}}                                                                       \\ \hline
 \rowcolor[HTML]{C0C0C0} 
-\multicolumn{1}{|l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \textbf{Contribution (\%)} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \textbf{Contribution (\%)} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Contribution (\%)}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Contribution (\%)}} \\ \hline
-\multicolumn{1}{|l}{Latitude}                                   & 7.06                       & EVI 14                                                         & 8.00                       & EVI 7                                                          & \multicolumn{1}{l|}{7.47}                                               & EVI 6                                                          & \multicolumn{1}{l|}{10.46}                                              \\ \hline
-\multicolumn{1}{|l}{Latitude$^2$}                               & 6.77                       & EVI 15                                                         & 7.92                       & EVI 1                                                          & \multicolumn{1}{l|}{6.87}                                               & Pluie de Mars                                                  & \multicolumn{1}{l|}{8.72}                                               \\ \hline
-\multicolumn{1}{|l}{Pluie de Décembre$^2$}                      & 5.41                       & EVI 10                                                         & 6.44                       & Géologie = 5                                                   & \multicolumn{1}{l|}{6.01}                                               & Pluie de Mars$^2$                                              & \multicolumn{1}{l|}{8.29}                                               \\ \hline
-\multicolumn{1}{|l}{Pluie de Janvier$^2$}                       & 5.00                       & EVI 16                                                         & 6.39                       & EVI 9                                                          & \multicolumn{1}{l|}{4.25}                                               & Longitude$^2$                                                  & \multicolumn{1}{l|}{6.71}                                               \\ \hline
-\multicolumn{1}{|l}{Pluie de Novembre$^2$}                      & 4.64                       & EVI 8                                                          & 5.78                       & EVI 11                                                         & \multicolumn{1}{l|}{4.08}                                               & Altitude$^2$                                                   & \multicolumn{1}{l|}{6.16}                                               \\ \hline
-\multicolumn{1}{|l}{Pluie de Décembre}                          & 4.62                       & EVI 13                                                         & 5.29                       & EVI 12                                                         & \multicolumn{1}{l|}{4.00}                                               & Longitude                                                      & \multicolumn{1}{l|}{5.92}                                               \\ \hline
-\multicolumn{1}{|l}{EVI 22}                                     & 4.46                       & EVI 17                                                         & 5.11                       & Altitude$^2$                                                   & \multicolumn{1}{l|}{3.99}                                               & Altitude                                                       & \multicolumn{1}{l|}{5.53}                                               \\ \hline
-\multicolumn{1}{|l}{Pluie d'Août$^2$}                           & 3.92                       & EVI 20                                                         & 5.07                       & EVI 10                                                         & \multicolumn{1}{l|}{3.52}                                               & EVI 3                                                          & \multicolumn{1}{l|}{4.61}                                               \\ \hline
-\multicolumn{1}{|l}{Pluie de Février$^2$}                       & 3.72                       & EVI 11                                                         & 4.93                       &                                                                & \multicolumn{1}{l|}{}                                                   & Pluie de Mai$^2$                                               & \multicolumn{1}{l|}{3.97}                                               \\ \cline{1-4} \cline{7-8} 
-\multicolumn{1}{|l}{Pluie de Janvier}                           & 3.66                       & EVI 19                                                         & 4.80                       &                                                                &                                                                         &                                                                &                                                                         \\ \cline{1-4}
-\multicolumn{1}{|l}{Pluie de Juillet$^2$}                       & 3.61                       & EVI 18                                                         & 4.6                        &                                                                &                                                                         &                                                                &                                                                         \\ \cline{1-4}
-\multicolumn{1}{|l}{EVI 21}                                     & 3.59                       & EVI 12                                                         & 4.48                       &                                                                &                                                                         &                                                                &                                                                         \\ \cline{1-4}
-\multicolumn{1}{|l}{EVI 23}                                     & 3.51                       & EVI 9                                                          & 3.88                       &                                                                &                                                                         &                                                                &                                                                         \\ \cline{1-4}
-                                                                &                            & EVI 21                                                         & 3.76                       &                                                                &                                                                         &                                                                &                                                                         \\ \cline{3-4}
+\multicolumn{1}{|l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \textbf{Contrib. (\%)} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Contrib.}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Contrib.}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Contrib.}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Contrib.}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Variable}} & \multicolumn{1}{l|}{\cellcolor[HTML]{C0C0C0}\textbf{Contrib.}} \\ \hline
+Pluie d'Août                                                    & 4.94                       & Pl. de Mai$^2$                                                 & \multicolumn{1}{l|}{5.02}                                               & Pl. de Mars$^2$                                                & \multicolumn{1}{l|}{21.34}                                              & EVI 6                                                          & \multicolumn{1}{l|}{6.96}                                               & EVI 11                                                         & \multicolumn{1}{l|}{12.13}                                              & Pl. annuelle                                                   & \multicolumn{1}{l|}{13.53}                                              \\ \hline
+Pl. de Novembre                                               & 4.93                       & Pl. de Mai                                                     & \multicolumn{1}{l|}{4.85}                                               & Pl. de Mars                                                    & \multicolumn{1}{l|}{21.15}                                              & EVI 1                                                          & \multicolumn{1}{l|}{6.14}                                               & EVI 12                                                         & \multicolumn{1}{l|}{10.15}                                              & Pl. annuelle$^2$                                               & \multicolumn{1}{l|}{13.45}                                              \\ \hline
+Pl. de Novembre$^2$                                           & 4.86                       & EVI 15                                                         & \multicolumn{1}{l|}{4.75}                                               & EVI 1                                                          & \multicolumn{1}{l|}{8.51}                                               & EVI 3                                                          & \multicolumn{1}{l|}{5.79}                                               & EVI 13                                                         & \multicolumn{1}{l|}{7.05}                                               & EVI 5                                                          & \multicolumn{1}{l|}{7.46}                                               \\ \hline
+Pl. d'Août$^2$                                                & 4.76                       & Altitude$^2$                                                   & \multicolumn{1}{l|}{4.39}                                               & EVI 2                                                          & \multicolumn{1}{l|}{5.42}                                               & Géologie = 6                                                   & \multicolumn{1}{l|}{5.13}                                               & EVI 9                                                          & \multicolumn{1}{l|}{5.40}                                               & Géologie = 5                                                   & \multicolumn{1}{l|}{6.54}                                               \\ \hline
+Pl. de Juillet$^2$                                            & 4.61                       & Altitude                                                       & \multicolumn{1}{l|}{4.09}                                               & EVI 4                                                          & \multicolumn{1}{l|}{4.19}                                               & EVI 7                                                          & \multicolumn{1}{l|}{4.70}                                               & EVI 7                                                          & \multicolumn{1}{l|}{5.40}                                               & Pl. d'Oct.                                                     & \multicolumn{1}{l|}{3.81}                                               \\ \hline
+Latitude                                                        & 4.54                       & Longitude                                                      & \multicolumn{1}{l|}{4.07}                                               & EVI 3                                                          & \multicolumn{1}{l|}{3.77}                                               & EVI 2                                                          & \multicolumn{1}{l|}{4.42}                                               & EVI 10                                                         & \multicolumn{1}{l|}{5.31}                                               & Géologie = 3                                                   & \multicolumn{1}{l|}{3.79}                                               \\ \hline
+Pl. de Juillet                                                & 4.53                       & Longitude$^2$                                                  & \multicolumn{1}{l|}{3.91}                                               &                                                                & \multicolumn{1}{l|}{}                                                   & EVI 9                                                          & \multicolumn{1}{l|}{4.40}                                               & EVI 16                                                         & \multicolumn{1}{l|}{4.99}                                               & Pl. d'Oct.$^2$                                                 & \multicolumn{1}{l|}{3.71}                                               \\ \cline{1-4} \cline{7-12} 
+Pl. de Janvier$^2$                                            & 4.37                       & Pl. de Sept.$^2$                                               & \multicolumn{1}{l|}{3.88}                                               &                                                                & \multicolumn{1}{l|}{}                                                   & EVI 10                                                         & \multicolumn{1}{l|}{3.70}                                               & Pl. de Mai                                                     & \multicolumn{1}{l|}{4.65}                                               & Pl. d'Avril                                                    & \multicolumn{1}{l|}{3.35}                                               \\ \cline{1-4} \cline{7-12} 
+Latitude$^2$                                                    & 4.25                       & Pl. d'Oct.$^2$                                                 & \multicolumn{1}{l|}{3.87}                                               &                                                                & \multicolumn{1}{l|}{}                                                   & EVI 8                                                          & \multicolumn{1}{l|}{3.70}                                               & Géologie = 5                                                   & \multicolumn{1}{l|}{4.53}                                               &                                                                &                                                                         \\ \cline{1-4} \cline{7-10}
+Pl. de Janvier                                                & 4.25                       & Pl. de Sept.                                                   & \multicolumn{1}{l|}{3.76}                                               &                                                                &                                                                         &                                                                & \multicolumn{1}{l|}{}                                                   & Pl. de Mai$^2$                                                 & \multicolumn{1}{l|}{4.35}                                               &                                                                &                                                                         \\ \cline{1-4} \cline{9-10}
+Pl. de Décembre                                               & 4.22                       & Pl. d'Oct.                                                     & \multicolumn{1}{l|}{3.75}                                               &                                                                &                                                                         &                                                                & \multicolumn{1}{l|}{}                                                   & Géologie = 3                                                   & \multicolumn{1}{l|}{3.99}                                               &                                                                &                                                                         \\ \cline{1-4} \cline{9-10}
+Pl. de Décembre$^2$                                           & 4.19                       & EVI 14                                                         & \multicolumn{1}{l|}{3.73}                                               &                                                                &                                                                         &                                                                & \multicolumn{1}{l|}{}                                                   & EVI 8                                                          & \multicolumn{1}{l|}{3.59}                                               &                                                                &                                                                         \\ \cline{1-4} \cline{9-10}
+Pl. de Février                                                & 4.03                       & EVI 20                                                         & \multicolumn{1}{l|}{3.45}                                               &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         \\ \cline{1-4}
+Pl. de Février$^2$                                            & 3.98                       &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         \\ \cline{1-2}
+Pl. de Juin                                                   & 3.71                       &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         \\ \cline{1-2}
+Pl. de Juin$^2$                                               & 3.60                       &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         &                                                                &                                                                         \\ \cline{1-2}
 \end{tabular}%
 }
-\caption{Variables contributrices des 4 premières composantes PLS}
+\caption{Variables contributrices aux 6 premières composantes PLS}
+\label{var_contrib}
 \end{table}
 
-\par La première composante est principalement influencée par des variables liées à la latitude et aux précipitations hivernales (pluie de décembre, janvier et novembre). Cela suggère que cette composante pourrait représenter un gradient climatique, allant des régions plus froides et humides aux régions plus chaudes et sèches. 
-\par La seconde composante est dominée par des variables liées à la photosynthèse (EVI). Cela indique que cette composante pourrait capturer des variations dans la couverture végétale et la santé de la végétation.
-\par La troisième composante est également influencée par des variables EVI, mais aussi par la géologie. Cela pourrait indiquer que cette composante capture des variations dans le type de sol et la couverture végétale associée. Cette composante semble complémentaire à la seconde à la variable de géologie près, il se peut qu'elle n'apporte pas plus d'informations et puisse sortir de la suite de l'analyse.
-\par La quatrième composante est influencée par des variables liées à l'altitude, la longitude. Cela suggère que cette composante pourrait représenter un gradient topographique et géographique. Elle apporte davantage d'informations que la troisième composante mais semble complémentaire à la première.
-\par Ainsi, si nous avions à renommer ces composantes, nous pourrions les appeler respectivement : "Climat", "Photosynthèse", "Géologie" et "Topographie", ce qui résume l'intégralité des variables dont nous disposons.\\
+\par La première composante est principalement influencée par des variables liées à la latitude, aux précipitations hivernales (pluies de novembre, décembre, janvier et février) et aux précipitations estivales (pluies de juin, juillet et août). Cela suggère que cette composante pourrait représenter un gradient climatique, allant des régions plus froides et humides aux régions plus chaudes et sèches. 
+\par La deuxième composante est influencée par des variables liées à l'altitude, la longitude. Cela suggère que cette composante pourrait représenter un gradient topographique et géographique. Elle capte aussi quelques variations dans les pluviométries de mai, septembre et octobre qui n'apparaissaient pas pour la composante 1.
+\par La troisième composante est dominée par les variables associées aux précipitations de mars et par des variables liées à la photosynthèse (EVI). Cela indique que cette composante pourrait capturer des variations au début du printemps, et potentiellement les lier à la couverture végétale et la santé de la végétation, qui est en pleine reprise de croissance à cette période.
+\par La quatrième composante est dominée par les variables EVI, et la géologie fait sa première apparition dans les variables contributrices. Cela pourrait indiquer que cette composante capture des variations dans le type de sol et la couverture végétale associée. 
+\par La cinquième composante semble complémentaire à la quatrième : des variables EVI et géologiques qui n'apparaissaient pas pour la quatrième composante font leur apparition ici. Il se peut qu'elle apporte ou non des informations supplémentaires.
+\par La sixième et dernière composante considérée est dominée par les variables de précipitations annuelles. Les autres variables ont également contribués à d'autres composantes, par exemple la composante 2 avec les pluies d'octobre ou la composante 5 avec les éléments géologiques. Cela suggère que cette composante pourrait capturer des variations globales dans les précipitations annuelles, possiblement en lien avec le type de sol.
+\par Ainsi, si nous avions à renommer ces composantes, nous pourrions les appeler respectivement : "Climat", "Topographie", "Printemps", "Photosynthèse", "Géologie" et "Pluviométrie", ce qui résume l'intégralité des variables dont nous disposons.\\
 
-Regardons deux à deux les corrélations entre les composantes PLS et les variables explicatives.
+À ce stade, nous pouvons ôter la composante 6 qui n'apporte pas plus d'informations car elle ne fait que répéter ou sommer les résultats des 5 premières composantes, en plus de ne capter que peu de variance. Regardons deux à deux les corrélations entre les composantes PLS retenues et les variables explicatives.
 
 \begin{figure}[H]
 \centering
@@ -193,26 +199,26 @@ Regardons deux à deux les corrélations entre les composantes PLS et les variab
 \label{fig:cos2_1}
 \end{figure}
 
-Sur la première figure, nous remarquons deux faisceaux regroupant les variables de pluviométrie hivernales d'un côté et estivales de l'autre, ce qui confirme l'idée d'un gradient climatique. La variable \texttt{'treedensity'} semble plutôt corrélée à la saison estivale. Un faisceau bien plus large des variables de photosynthèse se dessine proche du cercle afin de représenter la composante 2. Sur la seconde figure, nous remarquons que les variables EVI s'opposent à la variable réponse \texttt{'treedensity'}, ce qui est logique puisque plus la densité d'arbres est élevée, moins la végétation au sol est visible. 
+Sur la première figure, nous remarquons deux faisceaux regroupant les variables de pluviométrie hivernales d'un côté de la composante 1 et estivales de l'autre, et un faisceau des variables de pluviométrie "autres" décorrélé aux deux premiers cités, ce qui confirme l'idée d'un gradient climatique. L'ensemble des variables EVI recouvre un tiers de cercle de corrélation, il n'est pas évident d'en faire émerger un concept. La variable \texttt{'treedensity'} semble plutôt corrélée à la saison estivale, ainsi qu'à la longitude. Sur la seconde figure, nous remarquons que les variables EVI s'opposent à la variable réponse \texttt{'treedensity'}, ce qui est logique puisque plus la densité d'arbres est élevée, moins la végétation au sol est visible. Les précipitations de mars sont décorrélées à la variable réponse, ce qui appuie l'idée d'une composante "Printemps" distincte de la composante "Climat" qui favoriserait la croissance de la végétation (et donc défavorise la photosynthèse). 
 
 \begin{figure}[H]
 \centering
 \begin{subfigure}[b]{0.48\textwidth}
     \includegraphics[width=\textwidth]{images/PLS_1_4_cos2.png}
     \caption{Composantes 1 et 4}
-    \label{fig:cos2_1_2}
+    \label{fig:cos2_1_4}
 \end{subfigure}
 \hfill
 \begin{subfigure}[b]{0.48\textwidth}
-    \includegraphics[width=\textwidth]{images/PLS_2_4_cos2.png}
-    \caption{Composantes 2 et 4}
-    \label{fig:cos2_1_3}
+    \includegraphics[width=\textwidth]{images/PLS_1_5_cos2.png}
+    \caption{Composantes 1 et 5}
+    \label{fig:cos2_1_5}
 \end{subfigure}
 \caption{Cercles des corrélations n°3 et n°4}
 \label{fig:cos2_2}
 \end{figure}
 
-Sur la première figure, la majorité des variables longent la composante 1. Les variables de latitude et de longitude sortent du lot : la variable \texttt{'treedensity'} semble corrélée à la latitude et décorrélée à la longitude. Sur la seconde figure, les variables EVI sont bien regroupées autour de la composante 2 mais l'interprétation par rapport à \texttt{'treedensity'} est moins claire que précédemment car les variables sont dispersées autour d'elle et bien trop éloignées du cercle de corrélation.
+Sur la première figure, les variables de pluviométrie longent la composante 1, tandis que les variables EVI définissent la composante 4. La variable \texttt{'treedensity'} semble décorrélée au type de géologie 2 mais peut être corrélée au type de géologie 6 qui sort du lot. Sur la seconde figure, les variables se superposent, rendant l'interprétation moins évidente. Nous pouvons tout de même remarquer que la longitude, le type de sol 3, et les variables formant la composante "Climat" sont corrélés avec \texttt{'treedensity'}.
 
 \begin{figure}[H]
 \centering
@@ -223,19 +229,62 @@ Sur la première figure, la majorité des variables longent la composante 1. Les
 \end{subfigure}
 \hfill
 \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{images/PLS_2_4_cos2.png}
+    \caption{Composantes 2 et 4}
+    \label{fig:cos2_2_4}
+\end{subfigure}
+\caption{Cercles des corrélations n°5 et n°6}
+\label{fig:cos2_3}
+\end{figure}
+
+Sur la première figure, c'est la pluviométrie de mars qui sort du lot. Elle est complètement décorrélée avec les autres pluviométries et anti-corrélées avec les premières EVI qui contribuaient à la même composante (cf table \ref{var_contrib}). Nous remarquons aussi que la variable réponse n'est pas "bien positionnée" sur ces composantes, ce ne sont pas les composantes expliquant suffisamment de sa variance. Sur la seconde figure, le faisceau des variables de photosynthèse suit la direction de \texttt{'treedensity'}, en plus d'être contributrices aux deux composantes.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{images/PLS_2_5_cos2.png}
+    \caption{Composantes 2 et 5}
+    \label{fig:cos2_2_5}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
     \includegraphics[width=\textwidth]{images/PLS_3_4_cos2.png}
     \caption{Composantes 3 et 4}
     \label{fig:cos2_3_4}
 \end{subfigure}
-\caption{Cercle des corrélations n°5 et n°6}
-\label{fig:cos2_1}
+\caption{Cercles des corrélations n°7 et n°8}
+\label{fig:cos2_4}
 \end{figure}
 
-Sur la première figure, les variables de précipitations estivales et les variables de géologie sont négativement corrélées à la variable \texttt{'treedensity'} tandis que les variables de précipitations hivernales sont positivement corrélées. Les variables EVI sont plutôt décorrélées avec la variable réponse. Sur la seconde figure, l'interprétation est presque impossible car les variables sont très dispersées et éloignées du cercle de corrélation. Cependant, les variables de pluviométrie du mois de mars semblent positivement corrélées à la variable \texttt{'treedensity'}, en plus d'être contributrices aux deux composantes.
+Sur les deux figures, les variables se superposent à nouveau, rendant l'interprétation difficile. Se démarque quand bien même les variables formant le "Printemps" et les types de sol 3 et 6.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{images/PLS_3_5_cos2.png}
+    \caption{Composantes 3 et 5}
+    \label{fig:cos2_3_5}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{images/PLS_4_5_cos2.png}
+    \caption{Composantes 4 et 5}
+    \label{fig:cos2_4_5}
+\end{subfigure}
+\caption{Cercles des corrélations n°9 et n°10}
+\label{fig:cos2_5}
+\end{figure}
+
+Cette fois encore, les variables se superposent. Nous en tirons les mêmes conclusions qu'aux deux figures précédentes.\\
+
+En somme, les 5 composantes PLS retenues semblent apporter des informations différentes, même si certaines variables explicatives contribuent à plusieurs composantes. Certaines variables explicatives sont plus importantes que d'autres pour expliquer la variable réponse \texttt{'treedensity'}, ce sont aussi celles qui contribuaient le plus à leurs composantes : le faisceau de pluie été/hiver pour la composante 1, la longitude pour la 2, la pluie du mois mars pour la 3, certains EVI pour la 4 et d'autres EVI pour la 5. Il serait pertinent de regarder par groupes ces variables contributrices, c'est-à-dire séparer les pluviométries et les EVI ou regrouper les pluviométries par saison et leur associer une à une les EVI.
+\par D'ailleurs, nous pouvons supposer que les variables de pluviométrie et de photosynthèse sont corrélées entre elles, mais au cas par cas. Par exemple, la pluie de mars s'associe avec les EVI 1 à 4 et les pluies hivernales s'associent avec les EVI 13 à 23.\\
+
+Nous avons donc retenu 5 composantes PLS pour expliquer la variable \texttt{'treedensity'}. Dans la suite, nous allons vérifier que le modèle est significatif et comparer les coefficients de régression avec ceux obtenus par la PCR puis par d'autres méthodes.
 
 \subsection{Comparaison avec la PCR}
 
-La PLS est une méthode de régression, nous avons donc obtenu un modèle que nous pouvons comparer à celui de la PCR à partir des coefficients de régression. Les coefficients PLS finaux combinent l'information des 4 composantes pour produire un modèle de régression directe, ils sont donc la somme des coefficients des composantes associés à une même variable. Nous obtenons les coefficients suivants :
+La PLS est une méthode de régression, nous avons donc obtenu un modèle que nous pouvons comparer à celui de la PCR à partir des coefficients de régression. Les coefficients PLS finaux combinent l'information des 5 composantes pour produire un modèle de régression directe, ils sont donc la somme des coefficients des composantes associés à une même variable. Nous obtenons les coefficients suivants :
 
 \begin{table}[H]
 \centering
@@ -245,51 +294,45 @@ La PLS est une méthode de régression, nous avons donc obtenu un modèle que no
 \rowcolor[HTML]{C0C0C0}
 \textbf{Variable} & \textbf{Coef.} & \textbf{Variable} & \textbf{Coef.} & \textbf{Variable} & \textbf{Coef.} \\
 \hline
-altitude & -0.0027 & pluvio\_3\_carre & 0.1345 & evi\_1 & -0.2475 \\
+alt & 0.0863 & evi\_15 & 0.0302 & pluvio\_12 & -0.0988 \\
 \hline
-pluvio\_yr & 0.038 & pluvio\_4\_carre & -0.1758 & evi\_2 & -0.066 \\
+lon & 0.1092 & evi\_16 & -0.0711 & pluvio\_1c & -0.115 \\
 \hline
-pluvio\_1 & -0.0443 & pluvio\_5\_carre & -0.0964 & evi\_3 & -0.0839 \\
+lat & 0.1333 & evi\_17 & -0.0924 & pluvio\_2c & -0.105 \\
 \hline
-pluvio\_2 & -0.0797 & pluvio\_6\_carre & 0.0392 & evi\_4 & -0.1847 \\
+alticarre & 0.0691 & evi\_18 & 0.0061 & pluvio\_3c & 0.3251 \\
 \hline
-pluvio\_3 & 0.0948 & pluvio\_7\_carre & 0.1644 & evi\_5 & -0.0819 \\
+loncarre & 0.0986 & evi\_19 & 0.0946 & pluvio\_4c & -0.1042 \\
 \hline
-pluvio\_4 & -0.1223 & pluvio\_8\_carre & 0.1167 & evi\_6 & 0.1891 \\
+latcarre & 0.176 & evi\_20 & -0.0349 & pluvio\_5c & -0.2038 \\
 \hline
-pluvio\_5 & -0.0149 & pluvio\_9\_carre & -0.037 & evi\_7 & -0.1209 \\
+evi\_1 & -0.2496 & evi\_21 & -0.0174 & pluvio\_6c & 0.1231 \\
 \hline
-pluvio\_6 & -0.0321 & pluvio\_10\_carre & -0.0694 & evi\_8 & 0.0561 \\
+evi\_2 & -0.0077 & evi\_22 & -0.0606 & pluvio\_7c & 0.2298 \\
 \hline
-pluvio\_7 & 0.0803 & pluvio\_11\_carre & -0.1344 & evi\_9 & 0.0412 \\
+evi\_3 & -0.0474 & evi\_23 & -0.0068 & pluvio\_8c & 0.1807 \\
 \hline
-pluvio\_8 & 0.0379 & pluvio\_12\_carre & -0.086 & evi\_10 & 0.153 \\
+evi\_4 & -0.2199 & pluvio\_1 & -0.1383 & pluvio\_9c & -0.0557 \\
 \hline
-pluvio\_9 & -0.0098 & lon\_carre & 0.0243 & evi\_11 & 0.0128 \\
+evi\_5 & -0.1148 & pluvio\_2 & -0.1222 & pluvio\_10c & -0.1683 \\
 \hline
-pluvio\_10 & -0.013 & lat\_carre & 0.2123 & evi\_12 & 0.1 \\
+evi\_6 & 0.3072 & pluvio\_3 & 0.3169 & pluvio\_11c & -0.0661 \\
 \hline
-pluvio\_11 & -0.1089 & geology.1 & 0.0508 & evi\_13 & 0.136 \\
+evi\_7 & -0.0964 & pluvio\_4 & -0.0836 & pluvio\_12c & -0.0671 \\
 \hline
-pluvio\_12 & -0.0583 & geology.2 & 0.0408 & evi\_14 & 0.1697 \\
+evi\_8 & 0.034 & pluvio\_5 & -0.1784 & pluvio\_a & -0.0697 \\
 \hline
-lon & -0.0255 & geology.3 & 0.1653 & evi\_15 & 0.116 \\
+evi\_9 & 0.0956 & pluvio\_6 & 0.1161 & pluvio\_ac & -0.0677 \\
 \hline
-lat & 0.2017 & geology.5 & -0.1301 & evi\_16 & -0.0178 \\
+evi\_10 & 0.1549 & pluvio\_7 & 0.2158 & geology.1 & 0.1909 \\
 \hline
-altitude\_carre & -0.0273 & & & evi\_17 & -0.0699 \\
+evi\_11 & 0.0257 & pluvio\_8 & 0.1493 & geology.2 & -0.0782 \\
 \hline
-pluvio\_yr\_carre & 0.0361 & & & evi\_18 & -0.0231 \\
+evi\_12 & 0.1152 & pluvio\_9 & -0.0593 & geology.3 & 0.1589 \\
 \hline
-pluvio\_1\_carre & -0.081 & & & evi\_19 & 0.0784 \\
+evi\_13 & 0.1234 & pluvio\_10 & -0.1882 & geology.5 & -0.0434 \\
 \hline
-pluvio\_2\_carre & -0.1287 & & & evi\_20 & -0.0117 \\
-\hline
-& & & & evi\_21 & -0.0228 \\
-\hline
-& & & & evi\_22 & -0.0863 \\
-\hline
-& & & & evi\_23 & -0.0555 \\
+evi\_14 & 0.1259 & pluvio\_11 & -0.0778 & geology.6 & -0.1985 \\
 \hline
 \end{tabular}
 \caption{Coefficients PLS}
@@ -299,12 +342,12 @@ pluvio\_2\_carre & -0.1287 & & & evi\_20 & -0.0117 \\
 \par De nombreux coefficients sont négatifs bien que proches de zéro, ce qui signifie que l'augmentation de la variable explicative associée entraîne une diminution de la variable réponse \texttt{'treedensity'}. Il semblerait donc que :
 \begin{itemize}
     \item la pluie en été permet le développement de la croissance des arbres mais que la pluie pour le reste de l'année n'y est pas favorable ;
-    \item la photosynthèse est moins évidente dans les zones très arborées ;
-    \item la position topographique et géographique est importante, en particulier l'altitude et la latitude ayant les coefficients les plus éloignés de zéro, impliquant une densité d'arbres plus élevée en altitude et à l'est de la zone d'étude ;
-    \item la géologie influe positivement sur la densité d'arbres, à défaut du type 5 qui, nous le rappelons, est une variable contributrice à la troisième composante et est donc à prendre en compte.
+    \item certains types de photosynthèse sont moins évidentes dans les zones très arborées, mais cela pourrait aussi dépendre de l'espèce d'arbre dominant que nous n'étudions pas ici ;
+    \item la position topographique et géographique est importante, en particulier la latitude ayant un des coefficients les plus éloignés de zéro, impliquant une densité d'arbres plus élevée à l'est de la zone d'étude et l'altitude semble également jouer un rôle positif ;
+    \item les sols de type 1, 3 et 6 influencent largement la densité arborée, les sols 1 et 3 permettent le développement des forêts, ce qui est bien moins sûr pour un sol 6.
 \end{itemize} 
 
-\par La variable EVI 1 sort du lot avec un coefficient négatif significatif comparé aux autres, il pourrait être intéressant d'étudier moins de variables en gardant celle-ci, les variables topographiques et quelques variables de précipitations au carré.\\
+\par Les variables EVI 6, pluviométries de juillet et pluviométries de mars ont les coefficients les plus éloignés de zéro. Il serait pertinent d'étudier ces variables sans leur carré qui captent peut-être davantage d'informations, même si elles ne retrouveraient moins nombreuses face aux 23 variables de photosynthèse. \\
 
 Nous avions obtenu plus tôt les coefficients PCR suivants :
 
@@ -316,58 +359,52 @@ Nous avions obtenu plus tôt les coefficients PCR suivants :
 \rowcolor[HTML]{C0C0C0}
 \textbf{Variable} & \textbf{Coef.} & \textbf{Variable} & \textbf{Coef.} & \textbf{Variable} & \textbf{Coef.} \\
 \hline
-altitude & -0.0491 & pluvio\_3\_carre & -0.0812 & evi\_1 & -0.1693 \\
+alt & 0.1694 & evi\_15 & 0.141 & pluvio\_12 & -0.1571 \\
 \hline
-pluvio\_yr & -0.1502  & pluvio\_4\_carre & -0.2003  & evi\_2 & -0.1803  \\
+lon & 0.1746 & evi\_16 & 0.103 & pluvio\_1c & -0.1586 \\
 \hline
-pluvio\_1 & -0.1586 & pluvio\_5\_carre & -0.0959 & evi\_3 & -0.1952 \\
+lat & -0.0491 & evi\_17 & 0.0225 & pluvio\_2c & -0.1307 \\
 \hline
-pluvio\_2 & -0.1307 & pluvio\_6\_carre & 0.1365 & evi\_4 & -0.1642 \\
+alticarre & -0.0572 & evi\_18 & 0.012 & pluvio\_3c & -0.0764 \\
 \hline
-pluvio\_3 & -0.0764 & pluvio\_7\_carre & 0.2000 & evi\_5 & -0.1265 \\
+loncarre & 0.1754 & evi\_19 & 0.0177 & pluvio\_4c & -0.2024 \\
 \hline
-pluvio\_4 & -0.2024 & pluvio\_8\_carre & 0.1822  & evi\_6 & -0.0915  \\
+latcarre & 0.1685 & evi\_20 & 0.0164 & pluvio\_5c & -0.0958 \\
 \hline
-pluvio\_5 & -0.0958  & pluvio\_9\_carre & -0.0046 & evi\_7 & -0.0385 \\
+evi\_1 & -0.1693 & evi\_21 & -0.0486 & pluvio\_6c & 0.1355 \\
 \hline
-pluvio\_6 & 0.1355 & pluvio\_10\_carre & -0.1482 & evi\_8 & 0.0553 \\
+evi\_2 & -0.1803 & evi\_22 & -0.1142 & pluvio\_7c & 0.2027 \\
 \hline
-pluvio\_7 & 0.2027 & pluvio\_11\_carre & -0.2264 & evi\_9 & 0.0404 \\
+evi\_3 & -0.1952 & evi\_23 & -0.1232 & pluvio\_8c & 0.1747 \\
 \hline
-pluvio\_8 & 0.1747  & pluvio\_12\_carre & -0.1571 & evi\_10 & 0.1440 \\
+evi\_4 & -0.1642 & pluvio\_1 & -0.1564 & pluvio\_9c & -0.0108 \\
 \hline
-pluvio\_9 & -0.0108 & lat\_carre & 0.1685 & evi\_11 & 0.1377 \\
+evi\_5 & -0.1265 & pluvio\_2 & -0.1268 & pluvio\_10c & -0.1491 \\
 \hline
-pluvio\_10 & -0.1491 & lon\_carre & 0.1754 & evi\_12 & 0.1650 \\
+evi\_6 & -0.0915 & pluvio\_3 & -0.0812 & pluvio\_11c & -0.2192 \\
 \hline
-pluvio\_11 & -0.2192 & geology.1 & -0.0808 & evi\_13 & 0.1751 \\
+evi\_7 & -0.0385 & pluvio\_4 & -0.2003 & pluvio\_12c & -0.1625 \\
 \hline
-pluvio\_12 & -0.1625 & geology.2 & 0.0746 & evi\_14 & 0.1596 \\
+evi\_8 & 0.0553 & pluvio\_5 & -0.0959 & pluvio\_a & -0.1502 \\
 \hline
-lon & 0.1746 & geology.3 & 0.0197  & evi\_15 & 0.1410 \\
+evi\_9 & 0.0404 & pluvio\_6 & 0.1365 & pluvio\_ac & -0.1487 \\
 \hline
-lat & 0.1694 & geology.5 & -0.0119 & evi\_16 & 0.1030 \\
+evi\_10 & 0.144 & pluvio\_7 & 0.2 & geology.1 & -0.0808 \\
 \hline
-altitude\_carre & -0.0572 & & & evi\_17 & 0.0225 \\
+evi\_11 & 0.1377 & pluvio\_8 & 0.1822 & geology.2 & 0.0746 \\
 \hline
-pluvio\_yr\_carre & -0.1487 & & & evi\_18 & 0.0120 \\
+evi\_12 & 0.165 & pluvio\_9 & -0.0046 & geology.3 & 0.0197 \\
 \hline
-pluvio\_1\_carre & -0.1564 & & & evi\_19 & 0.0177 \\
+evi\_13 & 0.1751 & pluvio\_10 & -0.1482 & geology.5 & -0.0119 \\
 \hline
-pluvio\_2\_carre & -0.1268 & & & evi\_20 & 0.0164 \\
-\hline
-& & & & evi\_21 & -0.0486 \\
-\hline
-& & & & evi\_22 & -0.1142 \\
-\hline
-& & & & evi\_23 & -0.1232 \\
+evi\_14 & 0.1596 & pluvio\_11 & -0.2264 & geology.6 & 0.0058 \\
 \hline
 \end{tabular}
 \caption{Coefficients PCR}
 \label{tab:pcr_coef}
 \end{table}
 
-\par S'il y a toujours une majorité de coefficients négatifs, nous observons que les variables EVI sont moins nombreuses à être négatives et, pour l'ensemble des variables, leurs coefficients sont plus éloignés de zéro que ceux de la PLS. Nous remarquons que les variables topographiques (altitude, latitude et longitude) ont des coefficients similaires dans les deux méthodes. Les variables de géologie restent peu influentes. La variable de précipitation sur un an (\texttt{'pluvio\_yr'}) est bien plus éloignée de zéro que pour la PLS, il se peut donc que la PCR ne traite pas aussi efficacement les multicollinéarités que la PLS. \\
+\par S'il y a toujours une majorité de coefficients négatifs, nous observons que les variables EVI sont moins nombreuses à être négatives et, pour l'ensemble des variables, leurs coefficients sont plus éloignés de zéro que ceux de la PLS. Nous remarquons que les variables topographiques (altitude, latitude et longitude) ont des coefficients distincts. En effet, pour la PLS, la variable de latitude était importante, et pour la PCR, les variables de longitude et d'altitude le sont, mais cette disparité peut en fait révéler des similitudes d'un point de vue géographique. Les variables de géologie restent peu influentes. La variable de précipitation sur un an (\texttt{'pluvio\_yr'}) est bien plus éloignée de zéro que pour la PLS, il se peut donc que la PCR ne traite pas aussi efficacement les multicollinéarités que la PLS. \\
 
 Nous pouvons en conclure que les deux méthodes n'attribuent pas la même importance aux variables explicatives, ce qui peut s'expliquer par le fait que la PCR maximise la variance expliquée d'X tandis que la PLS maximise la covariance entre X et Y. À l'instar d'une régression PLS, nous verrons dans les méthodes suivantes qu'il y a un avantage à avoir des coefficients plus proches de zéro, voire égaux à zéro.
 
@@ -388,7 +425,7 @@ Nous lançons la commande :
     )
 \end{verbatim}
 
-\par Il s'agit cette fois d'une validation croisée de type 5-fold répétée 100 fois. \texttt{alpha = 0} indique que nous utilisons la régression Ridge. Le paramètre de régularisation $\lambda$ optimal (celui minimisant le RMSE) est de 0.0362954. Nous obtenons les coefficients suivants :
+\par Il s'agit cette fois d'une validation croisée de type 5-fold répétée 100 fois. \texttt{alpha = 0} indique que nous utilisons la régression Ridge. Le paramètre de régularisation $\lambda$ optimal (celui minimisant le RMSE) est de 0.1197981. Nous obtenons les coefficients suivants :
 
 \begin{table}[H]
 \centering
@@ -398,51 +435,45 @@ Nous lançons la commande :
 \rowcolor[HTML]{C0C0C0}
 \textbf{Variable} & \textbf{Coef.} & \textbf{Variable} & \textbf{Coef.} & \textbf{Variable} & \textbf{Coef.} \\
 \hline
-altitude & -0.0022 & pluvio\_3\_carre & 0.1869 & evi\_1 & -0.26 \\
+alt & 0.0557 & evi\_15 & -0.0176 & pluvio\_12 & -0.0539 \\
 \hline
-pluvio\_yr & 0.012 & pluvio\_4\_carre & -0.0362 & evi\_2 & 0.0854 \\
+lon & 0.0167 & evi\_16 & -0.0619 & pluvio\_1c & -0.0055 \\
 \hline
-pluvio\_1 & -0.0061 & pluvio\_5\_carre & -0.1406 & evi\_3 & -0.0178 \\
+lat & 0.0479 & evi\_17 & -0.07 & pluvio\_2c & -0.0148 \\
 \hline
-pluvio\_2 & -0.0174 & pluvio\_6\_carre & 0.0632 & evi\_4 & -0.1263 \\
+alticarre & 0.0424 & evi\_18 & 0.0124 & pluvio\_3c & 0.0857 \\
 \hline
-pluvio\_3 & -0.116 & pluvio\_7\_carre & 0.1055 & evi\_5 & -0.0556 \\
+loncarre & 0.0063 & evi\_19 & 0.0337 & pluvio\_4c & 0.0051 \\
 \hline
-pluvio\_4 & -0.014 & pluvio\_8\_carre & 0.0492 & evi\_6 & 0.1773 \\
+latcarre & 0.0901 & evi\_20 & -0.0184 & pluvio\_5c & -0.1023 \\
 \hline
-pluvio\_5 & 0.1203 & pluvio\_9\_carre & -0.111 & evi\_7 & -0.0803 \\
+evi\_1 & -0.1344 & evi\_21 & 0.0275 & pluvio\_6c & 0.0387 \\
 \hline
-pluvio\_6 & -0.0894 & pluvio\_10\_carre & -0.1251 & evi\_8 & 0.0579 \\
+evi\_2 & 0.0725 & evi\_22 & -0.0011 & pluvio\_7c & 0.0422 \\
 \hline
-pluvio\_7 & -0.081 & pluvio\_11\_carre & 0.0385 & evi\_9 & 0.0287 \\
+evi\_3 & -0.002 & evi\_23 & 0.0203 & pluvio\_8c & 0.0941 \\
 \hline
-pluvio\_8 & -0.0644 & pluvio\_12\_carre & -0.0447 & evi\_10 & 0.0915 \\
+evi\_4 & -0.102 & pluvio\_1 & -0.0035 & pluvio\_9c & -0.0273 \\
 \hline
-pluvio\_9 & 0.098 & lon\_carre & 0.0394 & evi\_11 & -0.0413 \\
+evi\_5 & -0.0458 & pluvio\_2 & -0.019 & pluvio\_10c & -0.0511 \\
 \hline
-pluvio\_10 & 0.1179 & lat\_carre & 0.2548 & evi\_12 & -0.0031 \\
+evi\_6 & 0.127 & pluvio\_3 & 0.0883 & pluvio\_11c & 0.0164 \\
 \hline
-pluvio\_11 & -0.0914 & geology.1 & 0.1125 & evi\_13 & 0.0719 \\
+evi\_7 & -0.0436 & pluvio\_4 & 0.0401 & pluvio\_12c & -0.0244 \\
 \hline
-pluvio\_12 & 0.0668 & geology.2 & 0.0125 & evi\_14 & 0.0163 \\
+evi\_8 & 0.0488 & pluvio\_5 & -0.0843 & pluvio\_a & -0.0304 \\
 \hline
-lon & -0.0522 & geology.3 & 0.1026 & evi\_15 & -0.0174 \\
+evi\_9 & 0.0235 & pluvio\_6 & 0.0232 & pluvio\_ac & -0.0249 \\
 \hline
-lat & 0.1208 & geology.5 & -0.0395 & evi\_16 & -0.0653 \\
+evi\_10 & 0.0521 & pluvio\_7 & 0.018 & geology.1 & 0.0841 \\
 \hline
-altitude\_carre & -0.0086 &  &  & evi\_17 & -0.1232 \\
+evi\_11 & 0.0144 & pluvio\_8 & 0.0532 & geology.2 & -0.0366 \\
 \hline
-pluvio\_yr\_carre & 0.0075 &  &  & evi\_18 & 0.018 \\
+evi\_12 & 0.0155 & pluvio\_9 & -0.0468 & geology.3 & 0.0465 \\
 \hline
-pluvio\_1\_carre & -0.002 &  &  & evi\_19 & 0.0689 \\
+evi\_13 & 0.0513 & pluvio\_10 & -0.0881 & geology.5 & -0.0109 \\
 \hline
-pluvio\_2\_carre & -0.0106 &  &  & evi\_20 & -0.0075 \\
-\hline
- &  &  &  & evi\_21 & 0.0947 \\
-\hline
- &  &  &  & evi\_22 & 0.0137 \\
-\hline
- &  &  &  & evi\_23 & 0.0723 \\
+evi\_14 & -0.0045 & pluvio\_11 & 0.0045 & geology.6 & -0.0709 \\
 \hline
 \end{tabular}
 \caption{Coefficients Ridge}
@@ -450,8 +481,8 @@ pluvio\_2\_carre & -0.0106 &  &  & evi\_20 & -0.0075 \\
 \end{table}
 
 \par La régression Ridge conserve tous les prédicteurs avec des coefficients non-nuls, caractéristique de la pénalité L2 qui réduit mais n'annule pas les coefficients. 
-\par Cette fois encore, les coefficients sont majoritairement négatifs, indiquant que l'augmentation de nombreuses variables explicatives entraîne une diminution de la variable réponse \texttt{'treedensity'}. Les variables de pluviométrie ont des coefficients moins importants et il n'y a plus cette distinction entre pluie d'été et pluie annuelle. Les variables topographiques, mise à part la latitude et la latitude au carré, ne sont plus aussi importantes : la position géographique n'a plus autant d'influence que le niveau au-dessus de la mer. Nous notons un certain équilibre dans les signes des coefficients des variables EVI.
-\par La régression Ridge semble moins tranchée que les méthodes précédentes dans l'importance attribuée aux variables explicatives, son interprétation est donc plus délicate.
+\par Cette fois, il y a une répartition équilibrée des signes des coefficients mais ces coefficients sont majoritairement proches de zéro donc ils se compensent. Les variables de pluviométrie ont des coefficients moins importants et il n'y a plus cette distinction entre pluie d'été et pluie annuelle. Les variables topographiques ne sont plus aussi importantes. 
+\par Seules les variables EVI 6 et pluie de mai au carré ont des coefficients plus éloignés de zéro, ce qui ne suffit pas à l'interprétation. La régression Ridge semble moins tranchée que les méthodes précédentes dans l'importance attribuée aux variables explicatives, son interprétation est donc plus délicate.
 
 \subsection{Régression LASSO}
 
@@ -466,7 +497,7 @@ Nous lançons la commande :
     )
 \end{verbatim}
 
-\par $alpha = 1$ indique que nous utilisons la régression LASSO. Le paramètre de régularisation $\lambda$ optimal est de 0.03234085, proche du $\lambda$ choisi pour la régression Ridge. Nous obtenons les coefficients suivants :
+\par \texttt{alpha = 1} indique que nous utilisons la régression LASSO. Le paramètre de régularisation $\lambda$ optimal est de 0.1237308, proche du $\lambda$ choisi pour la régression Ridge. Nous obtenons les coefficients suivants :
 
 \begin{table}[H]
 \centering
@@ -479,38 +510,30 @@ Nous lançons la commande :
 \rowcolor[HTML]{C0C0C0}
 \textbf{Variable} & \textbf{Coef.} & \textbf{Variable} & \textbf{Coef.} \\
 \hline
-lat\_carre & 0.2708 & evi\_1 & -0.1682 \\
+pluvio\_7c & 0.2078 & evi\_1 & -0.0113 \\
 \hline
-evi\_6 & 0.1126 & evi\_4 & -0.0843 \\
+pluvio\_8c & 0.0737 & pluvio\_4c & -0.0471 \\
 \hline
-evi\_10 & 0.0546 & geology.5 & -0.081 \\
-\hline
-evi\_14 & 0.0504 & pluvio\_4\_carre & -0.0561 \\
-\hline
-pluvio\_3\_carre & 0.0339 & pluvio\_11 & -0.0341 \\
-\hline
-evi\_19 & 0.0337 & pluvio\_5\_carre & -0.0155 \\
-\hline
-pluvio\_7\_carre & 0.0278 & pluvio\_2\_carre & -0.0154 \\
-\hline
-geology.3 & 0.0219 & evi\_7 & -0.0076 \\
+evi\_13 & 0.0144 &  &  \\
 \hline
 \end{tabular}
 \caption{Coefficients LASSO non-nuls}
 \label{tab:lasso_coef}
 \end{table}
 
-\par La régression LASSO produit un modèle beaucoup plus sparse que Ridge, avec seulement 16 coefficients non-nuls contre 59 pour Ridge. La pénalité L1 du LASSO force de nombreux coefficients à zéro exactement, effectuant une sélection automatique de variables. 
-\par Nous remarquons que la latitude au carré, l'EVI 1 et l'EVI 6 sont les plus importantes pour expliquer la variable réponse \texttt{'treedensity'}. Quelques variables de pluviométrie au carré sont également retenues. Nous notons que deux variables de géologie ont été retenues alors qu'aucune autre méthode ne semblait y donner de l'importance. Parmi les variables retenues, la moitié est positive et l'autre moitié négative.
+\par La régression LASSO produit un modèle beaucoup plus \textit{sparse} que Ridge, avec seulement 5 coefficients non-nuls. La pénalité L1 du LASSO force de nombreux coefficients à zéro exactement, effectuant une sélection automatique de variables. 
+\par Nous retrouvons deux variables de pluie d'été, dont nous avons pu voir l'importance dans les méthodes précédentes, deux variables EVI dont il est plus difficile de tirer des conclusions mais dont il pourrait être intéressant d'étudier les corrélations avec les variables de pluies d'été retenues, et une variable de pluie d'avril que nous n'avions pas encore traitée jusqu'ici. Très peu de variables sont retenues, les coefficients ne sont cependant pas nécessairement éloignés de zéro. \\
+
+Afin de pouvoir réellement juger de la qualité de ces modèles, nous allons comparer les métriques de performance obtenues par chaque méthode.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Pour le tableau de comparaison final %
 % R2 & PRESS & RMSE % (Validation)
-% PLS (4 comp.) %
-% 0.181331 & 814.3799 & 0.9044  %
+% PLS (6 comp.) %
+% 0.261438  & 737.8235 & 0.8590  %
 % Ridge %
-% 0.2427762 & 761.2849 & 0.8725164 % 
+% 0.271676 & 730.435 & 0.8546549 % 
 % LASSO %
-% 0.2411223 & 762.9338 & 0.8734608
+% 0.2711615 & 730.8983 & 0.8549259
 
 \end{document}

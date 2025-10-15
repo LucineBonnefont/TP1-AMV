@@ -150,39 +150,38 @@ corrplot(var_inv,method='number',is.corr = F) # un outlier ?
 ## Régression PLS
 # https://www.statology.org/partial-least-squares-in-r/
 
+explicatives <- read_delim("data.csv", col_names = TRUE)
+treedensity <- as.matrix(treedensity)
+
 treedensity <- scale(treedensity)
-explicatives <- explicatives[,-37] # "geology.6" removed to avoid warning message "In formals(fun) : argument is not a function" because of linear dependence
 
-is_binary <- sapply(explicatives, function(x) length(unique(x)) == 2 && all(unique(x) %in% c(0, 1)))
-is_continuous <- !is_binary
-explicatives[, is_continuous] <- scale(explicatives[, is_continuous])
-data <- data.frame(treedensity, explicatives)
-
-model <- plsr(treedensity ~., data=data, validation="CV") # K-Fold
+model <- plsr(treedensity ~., data=explicatives, validation="CV", scale=F, intercept=F) # K-Fold
 summary(model)
 
-# After 48 components, RMSE doesn't drop lower.
-# Between the first and last RMSE, there is a 0.1301 gap.
-# Between the best and worst RMSE, there is a 0.1322 gap.
+# After 56 components, RMSE doesn't drop lower.
+# Between the first and last/worst RMSE, there is a 0.1534 gap.
 # Those are all very small RMSEs.
 
 validationplot(model, val.type="RMSEP", xlab="Nombre de composantes", ylab="RMSE", main="")
-abline(v=8, col="red")
-abline(v=3, col="red")
-validationplot(model, val.type="R2")
-abline(v=8, col="red")
-abline(v=3, col="red") 
+abline(v=6, col="red")
+abline(v=18, col="red")
+abline(v=21, col="red")
+abline(v=44, col="red")
+abline(v=51, col="red")
+validationplot(model, val.type="R2", xlab="Nombre de composantes", ylab="RMSE", main="")
+abline(v=6, col="red")
+abline(v=18, col="red")
+abline(v=21, col="red")
+abline(v=44, col="red")
+abline(v=51, col="red")
 
-# The 9-th component's RMSE increases by little (then decreases again), that means that 8 components might be optimal.
-# Visually, 4 components might be optimal also or even only 3!
-# 8 components explain 58.02% of X's variance while 4 components already explain 47.44%.
-# After 8 components, Y's variance doesn't increase much.
-# Between the 4th and 8th components, it only increases by 4.45% which isn't a lot.
-# In order to optimize time in this research, we'll stuck at 4 components.
+# The component with the best RMSE nearest to the 1st component is the 6-th component
+# with RMSE=0.8626. The best RMSE=0.8466, that means a 0.016-gap which isn't a lot.
+# The 6-th component explains 78.11% of variance of X and 30.66% of Y. 
+# After 49 components, 99.99% of X variance is explained and at least 37.15% of Y.
+# Let's choose 6 components.
 
 # https://www.statology.org/partial-least-squares-in-r/
-model <- plsr(treedensity ~., data=data, scale=T, ncomp=4, intercept=T)
-summary(model)
 
 par(mfrow = c(2,2))      # see plsr package documentation
 biplot(model, which = "x") # Default
@@ -192,7 +191,7 @@ biplot(model, which = "loadings")
 
 dev.off()
 
-corrplot(model, comps = 1:4, ploty=T)
+corrplot(model, comps = 1:6, ploty=T, pch=20, cex=1)
 
 # looking at cos2 and ctr PCA-like
 X <- model$model[,-1]
@@ -201,6 +200,7 @@ scores <- model$scores
 cor_vars_comps <- cor(X, scores)     # correlation between variables and components
 cos2 <- cor_vars_comps^2
 
+# https://www.sthda.com/english/articles/31-principal-component-methods-in-r-practical-guide/112-pca-principal-component-analysis-essentials/
 contrib <- sweep(cos2, 2, colSums(cos2), FUN = "/") * 100
 
 round(cos2, 3)
@@ -214,15 +214,15 @@ contrib_long <- contrib_df %>%
     names_to = "Component",
     values_to = "Contribution"
   ) %>%
-  filter(Contribution > 3.39) %>%
+  filter(Contribution > 3.34) %>%           # 2 * 
   arrange(desc(Contribution))
 contrib_long <- contrib_long %>%
   mutate(Contribution = round(Contribution, 2))
 
-df_vars <- as.data.frame(cor_vars_comps[, 1:4])
+df_vars <- as.data.frame(cor_vars_comps[, 1:5])
 df_vars$Variable <- rownames(df_vars)
 df_vars$Type <- "Prédicteurs"
-colnames(df_vars)[1:4] <- c("Comp1", "Comp2", "Comp3", "Comp4")
+colnames(df_vars)[1:5] <- c("Comp1", "Comp2", "Comp3", "Comp4", "Comp5")
 
 cor_y_comps <- cor(treedensity, scores)
 df_y <- data.frame(
@@ -230,6 +230,7 @@ df_y <- data.frame(
   Comp2 = cor_y_comps[1, 2],
   Comp3 = cor_y_comps[1, 3],
   Comp4 = cor_y_comps[1, 4],
+  Comp5 = cor_y_comps[1, 5],
   Variable = "treedensity",
   Type = "Réponse",
   stringsAsFactors = FALSE
@@ -241,20 +242,17 @@ df_circle <- rbind(df_vars, df_y)
 df_circle$cos2_12 <- df_circle$Comp1^2 + df_circle$Comp2^2
 df_circle$cos2_13 <- df_circle$Comp1^2 + df_circle$Comp3^2
 df_circle$cos2_14 <- df_circle$Comp1^2 + df_circle$Comp4^2
+df_circle$cos2_15 <- df_circle$Comp1^2 + df_circle$Comp5^2
 df_circle$cos2_23 <- df_circle$Comp2^2 + df_circle$Comp3^2
 df_circle$cos2_24 <- df_circle$Comp2^2 + df_circle$Comp4^2
+df_circle$cos2_25 <- df_circle$Comp2^2 + df_circle$Comp5^2
 df_circle$cos2_34 <- df_circle$Comp3^2 + df_circle$Comp4^2
-
-df_circle$ctr_12 <- df_circle$cos2_12 / sum(df_circle$cos2_12) * 100
-df_circle$ctr_13 <- df_circle$cos2_13 / sum(df_circle$cos2_13) * 100
-df_circle$ctr_14 <- df_circle$cos2_14 / sum(df_circle$cos2_14) * 100
-df_circle$ctr_23 <- df_circle$cos2_23 / sum(df_circle$cos2_23) * 100
-df_circle$ctr_24 <- df_circle$cos2_24 / sum(df_circle$cos2_24) * 100
-df_circle$ctr_34 <- df_circle$cos2_34 / sum(df_circle$cos2_34) * 100
-
+df_circle$cos2_35 <- df_circle$Comp3^2 + df_circle$Comp5^2
+df_circle$cos2_45 <- df_circle$Comp4^2 + df_circle$Comp5^2
 
 # 1 & 2
 library(ggplot2)
+library(ggforce)
 ggplot(df_circle, aes(x = Comp1, y = Comp2, label = Variable)) +
   geom_segment(aes(xend = 0, yend = 0, color = cos2_12)) +
   geom_point(aes(color = cos2_12), size = 3) +
@@ -269,22 +267,6 @@ ggplot(df_circle, aes(x = Comp1, y = Comp2, label = Variable)) +
   labs(
     title = "PLS des composantes 1 et 2",
     color = "cos²"
-  )
-
-ggplot(df_circle, aes(x = Comp1, y = Comp2, label = Variable)) +
-  geom_segment(aes(xend = 0, yend = 0, color = ctr_12)) +
-  geom_point(aes(color = ctr_12), size = 3) +
-  geom_text(hjust = 0.5, vjust = -0.8, size = 3.5) +
-  geom_circle(aes(x0 = 0, y0 = 0, r = 1), color = "gray", linetype = "dashed") +
-  scale_color_gradient(low = "yellow", high = "green") +
-  annotate("segment", x = df_y$Comp1, y = df_y$Comp2, xend = 0, yend = 0, color = "red") +
-  annotate("point", x = df_y$Comp1, y = df_y$Comp2, color = "red", size = 3) +
-  annotate("text", x = df_y$Comp1, y = df_y$Comp2, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
-  coord_fixed() +
-  theme_minimal() +
-  labs(
-    title = "PLS des composantes 1 et 2",
-    color = "ctr"
   )
 
 # 1 & 3
@@ -304,22 +286,6 @@ ggplot(df_circle, aes(x = Comp1, y = Comp3, label = Variable)) +
     color = "cos²"
   )
 
-ggplot(df_circle, aes(x = Comp1, y = Comp3, label = Variable)) +
-  geom_segment(aes(xend = 0, yend = 0, color = ctr_13)) +
-  geom_point(aes(color = ctr_13), size = 3) +
-  geom_text(hjust = 0.5, vjust = -0.8, size = 3.5) +
-  geom_circle(aes(x0 = 0, y0 = 0, r = 1), color = "gray", linetype = "dashed") +
-  scale_color_gradient(low = "yellow", high = "green") +
-  annotate("segment", x = df_y$Comp1, y = df_y$Comp3, xend = 0, yend = 0, color = "red") +
-  annotate("point", x = df_y$Comp1, y = df_y$Comp3, color = "red", size = 3) +
-  annotate("text", x = df_y$Comp1, y = df_y$Comp3, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
-  coord_fixed() +
-  theme_minimal() +
-  labs(
-    title = "PLS des composantes 1 et 3",
-    color = "ctr"
-  )
-
 # 1 & 4
 ggplot(df_circle, aes(x = Comp1, y = Comp4, label = Variable)) +
   geom_segment(aes(xend = 0, yend = 0, color = cos2_14)) +
@@ -337,20 +303,21 @@ ggplot(df_circle, aes(x = Comp1, y = Comp4, label = Variable)) +
     color = "cos²"
   )
 
-ggplot(df_circle, aes(x = Comp1, y = Comp4, label = Variable)) +
-  geom_segment(aes(xend = 0, yend = 0, color = ctr_14)) +
-  geom_point(aes(color = ctr_14), size = 3) +
+# 1 & 5
+ggplot(df_circle, aes(x = Comp1, y = Comp5, label = Variable)) +
+  geom_segment(aes(xend = 0, yend = 0, color = cos2_15)) +
+  geom_point(aes(color = cos2_15), size = 3) +
   geom_text(hjust = 0.5, vjust = -0.8, size = 3.5) +
   geom_circle(aes(x0 = 0, y0 = 0, r = 1), color = "gray", linetype = "dashed") +
-  scale_color_gradient(low = "yellow", high = "green") +
-  annotate("segment", x = df_y$Comp1, y = df_y$Comp4, xend = 0, yend = 0, color = "red") +
-  annotate("point", x = df_y$Comp1, y = df_y$Comp4, color = "red", size = 3) +
-  annotate("text", x = df_y$Comp1, y = df_y$Comp4, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
+  scale_color_gradient(low = "skyblue", high = "darkblue") +
+  annotate("segment", x = df_y$Comp1, y = df_y$Comp5, xend = 0, yend = 0, color = "red") +
+  annotate("point", x = df_y$Comp1, y = df_y$Comp5, color = "red", size = 3) +
+  annotate("text", x = df_y$Comp1, y = df_y$Comp5, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
   coord_fixed() +
   theme_minimal() +
   labs(
-    title = "PLS des composantes 1 et 4",
-    color = "ctr"
+    title = "PLS des composantes 1 et 5",
+    color = "cos²"
   )
 
 # 2 & 3
@@ -370,22 +337,6 @@ ggplot(df_circle, aes(x = Comp2, y = Comp3, label = Variable)) +
     color = "cos²"
   )
 
-ggplot(df_circle, aes(x = Comp2, y = Comp3, label = Variable)) +
-  geom_segment(aes(xend = 0, yend = 0, color = ctr_23)) +
-  geom_point(aes(color = ctr_23), size = 3) +
-  geom_text(hjust = 0.5, vjust = -0.8, size = 3.5) +
-  geom_circle(aes(x0 = 0, y0 = 0, r = 1), color = "gray", linetype = "dashed") +
-  scale_color_gradient(low = "yellow", high = "green") +
-  annotate("segment", x = df_y$Comp2, y = df_y$Comp3, xend = 0, yend = 0, color = "red") +
-  annotate("point", x = df_y$Comp2, y = df_y$Comp3, color = "red", size = 3) +
-  annotate("text", x = df_y$Comp2, y = df_y$Comp3, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
-  coord_fixed() +
-  theme_minimal() +
-  labs(
-    title = "PLS des composantes 2 et 3",
-    color = "ctr"
-  )
-
 # 2 & 4
 ggplot(df_circle, aes(x = Comp2, y = Comp4, label = Variable)) +
   geom_segment(aes(xend = 0, yend = 0, color = cos2_24)) +
@@ -403,20 +354,21 @@ ggplot(df_circle, aes(x = Comp2, y = Comp4, label = Variable)) +
     color = "cos²"
   )
 
-ggplot(df_circle, aes(x = Comp2, y = Comp4, label = Variable)) +
-  geom_segment(aes(xend = 0, yend = 0, color = ctr_24)) +
-  geom_point(aes(color = ctr_24), size = 3) +
+# 2 & 5
+ggplot(df_circle, aes(x = Comp2, y = Comp5, label = Variable)) +
+  geom_segment(aes(xend = 0, yend = 0, color = cos2_25)) +
+  geom_point(aes(color = cos2_25), size = 3) +
   geom_text(hjust = 0.5, vjust = -0.8, size = 3.5) +
   geom_circle(aes(x0 = 0, y0 = 0, r = 1), color = "gray", linetype = "dashed") +
-  scale_color_gradient(low = "yellow", high = "green") +
-  annotate("segment", x = df_y$Comp2, y = df_y$Comp4, xend = 0, yend = 0, color = "red") +
-  annotate("point", x = df_y$Comp2, y = df_y$Comp4, color = "red", size = 3) +
-  annotate("text", x = df_y$Comp2, y = df_y$Comp4, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
+  scale_color_gradient(low = "skyblue", high = "darkblue") +
+  annotate("segment", x = df_y$Comp2, y = df_y$Comp5, xend = 0, yend = 0, color = "red") +
+  annotate("point", x = df_y$Comp2, y = df_y$Comp5, color = "red", size = 3) +
+  annotate("text", x = df_y$Comp2, y = df_y$Comp5, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
   coord_fixed() +
   theme_minimal() +
   labs(
-    title = "PLS des composantes 2 et 4",
-    color = "ctr"
+    title = "PLS des composantes 2 et 5",
+    color = "cos²"
   )
 
 # 3 & 4
@@ -436,25 +388,43 @@ ggplot(df_circle, aes(x = Comp3, y = Comp4, label = Variable)) +
     color = "cos²"
   )
 
-ggplot(df_circle, aes(x = Comp3, y = Comp4, label = Variable)) +
-  geom_segment(aes(xend = 0, yend = 0, color = ctr_34)) +
-  geom_point(aes(color = ctr_34), size = 3) +
+# 3 & 5
+ggplot(df_circle, aes(x = Comp3, y = Comp5, label = Variable)) +
+  geom_segment(aes(xend = 0, yend = 0, color = cos2_35)) +
+  geom_point(aes(color = cos2_35), size = 3) +
   geom_text(hjust = 0.5, vjust = -0.8, size = 3.5) +
   geom_circle(aes(x0 = 0, y0 = 0, r = 1), color = "gray", linetype = "dashed") +
-  scale_color_gradient(low = "yellow", high = "green") +
-  annotate("segment", x = df_y$Comp3, y = df_y$Comp4, xend = 0, yend = 0, color = "red") +
-  annotate("point", x = df_y$Comp3, y = df_y$Comp4, color = "red", size = 3) +
-  annotate("text", x = df_y$Comp3, y = df_y$Comp4, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
+  scale_color_gradient(low = "skyblue", high = "darkblue") +
+  annotate("segment", x = df_y$Comp3, y = df_y$Comp5, xend = 0, yend = 0, color = "red") +
+  annotate("point", x = df_y$Comp3, y = df_y$Comp5, color = "red", size = 3) +
+  annotate("text", x = df_y$Comp3, y = df_y$Comp5, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
   coord_fixed() +
   theme_minimal() +
   labs(
-    title = "PLS des composantes 3 et 4",
-    color = "ctr"
+    title = "PLS des composantes 3 et 5",
+    color = "cos²"
+  )
+
+# 4 & 5
+ggplot(df_circle, aes(x = Comp4, y = Comp5, label = Variable)) +
+  geom_segment(aes(xend = 0, yend = 0, color = cos2_45)) +
+  geom_point(aes(color = cos2_45), size = 3) +
+  geom_text(hjust = 0.5, vjust = -0.8, size = 3.5) +
+  geom_circle(aes(x0 = 0, y0 = 0, r = 1), color = "gray", linetype = "dashed") +
+  scale_color_gradient(low = "skyblue", high = "darkblue") +
+  annotate("segment", x = df_y$Comp4, y = df_y$Comp5, xend = 0, yend = 0, color = "red") +
+  annotate("point", x = df_y$Comp4, y = df_y$Comp5, color = "red", size = 3) +
+  annotate("text", x = df_y$Comp4, y = df_y$Comp5, color = "red", label = "treedensity", hjust = 0.5, vjust = -0.8, size = 3.5) +
+  coord_fixed() +
+  theme_minimal() +
+  labs(
+    title = "PLS des composantes 4 et 5",
+    color = "cos²"
   )
 
 # linear regressors
-coef <- data.frame(model$coefficients)
-colnames(coef) <- c("Comp1", "Comp2", "Comp3", "Comp4")
+coef <- data.frame(model$coefficients)[1:5]
+colnames(coef) <- c("Comp1", "Comp2", "Comp3", "Comp4", "Comp5")
 coef_sum <- data.frame(rowSums(coef))
 colnames(coef_sum) <- "treedensity"
 write.csv(coef_sum, "pls_coef.csv", dec=".", row.names=T, col.names=T)
@@ -466,7 +436,7 @@ library(caret)
 library(plotmo)
 model.ridge <- glmnet(explicatives, treedensity, family = "gaussian", nlambda = 500, alpha = 0)
 model.ridge
-plot_glmnet(model.ridge, label = 5)
+plot_glmnet(model.ridge, label = 10)
 
 model.ridge.tune <- train(
   explicatives, as.vector(treedensity), method = "glmnet", metric = "RMSE",
@@ -477,7 +447,7 @@ model.ridge.tune <- train(
 lambda_opt_ridge <- as.numeric(model.ridge.tune$bestTune[2])
 model.ridge.tune$results[model.ridge.tune$results[, 2] == lambda_opt_ridge, ] 
 glmnet(explicatives, treedensity, family = "gaussian", lambda = lambda_opt_ridge, alpha = 0)$beta 
-plot_glmnet(model.ridge, label = 5, s = lambda_opt_ridge)
+plot_glmnet(model.ridge, label = 10, s = lambda_opt_ridge)
 
 ridge_coef <- data.frame(as.vector(glmnet(explicatives, treedensity, family = "gaussian", lambda = lambda_opt_ridge, alpha = 0)$beta))
 colnames(ridge_coef) <- "treedensity"
@@ -491,7 +461,7 @@ nrow(explicatives) * ridge_metrics$RMSE^2      # PRESS
 ## LASSO
 model.lasso <- glmnet(explicatives, treedensity, family = "gaussian", nlambda = 500, alpha = 1)
 model.lasso
-plot_glmnet(model.lasso, label = 5)
+plot_glmnet(model.lasso, label = 10)
 
 model.lasso.tune <- train(
   explicatives, as.vector(treedensity), method = "glmnet", metric = "RMSE",
@@ -502,9 +472,9 @@ model.lasso.tune <- train(
 lambda_opt_lasso <- as.numeric(model.lasso.tune$bestTune[2])
 model.lasso.tune$results[model.lasso.tune$results[, 2] == lambda_opt_lasso, ] 
 glmnet(explicatives, treedensity, family = "gaussian", lambda = lambda_opt_lasso, alpha = 1)$beta 
-plot_glmnet(model.lasso, label = 5, s = lambda_opt_lasso)
+plot_glmnet(model.lasso, label = 10, s = lambda_opt_lasso)
 
-lasso_coef <- data.frame(as.vector(glmnet(explicatives, treedensity, family = "gaussian", lambda = lamba_opt_lasso, alpha = 1)$beta))
+lasso_coef <- data.frame(as.vector(glmnet(explicatives, treedensity, family = "gaussian", lambda = lambda_opt_lasso, alpha = 1)$beta))
 colnames(lasso_coef) <- "treedensity"
 rownames(lasso_coef) <- rownames(df_vars)
 write.csv(lasso_coef, "lasso_coef.csv", dec=".", row.names=T, col.names=T)
