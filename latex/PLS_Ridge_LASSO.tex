@@ -18,6 +18,7 @@
 \usepackage{float} 
 
 \usepackage{geometry} 
+\usepackage{changepage}
 \usepackage{titlesec}
 \setcounter{secnumdepth}{4}
 \titleformat{\paragraph}
@@ -184,17 +185,19 @@ Pl. de Juin$^2$                                               & 3.60            
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}[b]{0.48\textwidth}
+\makebox[\textwidth][c]{%
+\begin{subfigure}[b]{0.55\textwidth}
     \includegraphics[width=\textwidth]{images/PLS_1_2_cos2.png}
     \caption{Composantes 1 et 2}
     \label{fig:cos2_1_2}
 \end{subfigure}
-\hfill
-\begin{subfigure}[b]{0.48\textwidth}
+\hspace{0.5cm}
+\begin{subfigure}[b]{0.55\textwidth}
     \includegraphics[width=\textwidth]{images/PLS_1_3_cos2.png}
     \caption{Composantes 1 et 3}
     \label{fig:cos2_1_3}
 \end{subfigure}
+}
 \caption{Cercles des corrélations n°1 et n°2}
 \label{fig:cos2_1}
 \end{figure}
@@ -480,7 +483,10 @@ evi\_14 & -0.0045 & pluvio\_11 & 0.0045 & geology.6 & -0.0709 \\
 \label{tab:ridge_coef}
 \end{table}
 
-\par La régression Ridge conserve tous les prédicteurs avec des coefficients non-nuls, caractéristique de la pénalité L2 qui réduit mais n'annule pas les coefficients. 
+\par La régression Ridge conserve tous les prédicteurs avec des coefficients non-nuls, caractéristique de la pénalité L2 qui réduit mais n'annule pas les coefficients :
+$$
+\hat{\beta} = \text{arg} \min_{\beta\in\mathbb{R}^p} ||y - \hat{y}||^2 + \lambda ||\beta||^2_2
+$$
 \par Cette fois, il y a une répartition équilibrée des signes des coefficients mais ces coefficients sont majoritairement proches de zéro donc ils se compensent. Les variables de pluviométrie ont des coefficients moins importants et il n'y a plus cette distinction entre pluie d'été et pluie annuelle. Les variables topographiques ne sont plus aussi importantes. 
 \par Seules les variables EVI 6 et pluie de mai au carré ont des coefficients plus éloignés de zéro, ce qui ne suffit pas à l'interprétation. La régression Ridge semble moins tranchée que les méthodes précédentes dans l'importance attribuée aux variables explicatives, son interprétation est donc plus délicate.
 
@@ -521,7 +527,10 @@ evi\_13 & 0.0144 &  &  \\
 \label{tab:lasso_coef}
 \end{table}
 
-\par La régression LASSO produit un modèle beaucoup plus \textit{sparse} que Ridge, avec seulement 5 coefficients non-nuls. La pénalité L1 du LASSO force de nombreux coefficients à zéro exactement, effectuant une sélection automatique de variables. 
+\par La régression LASSO produit un modèle beaucoup plus \textit{sparse} que Ridge, avec seulement 5 coefficients non-nuls. La pénalité L1 du LASSO force de nombreux coefficients à zéro exactement, effectuant une sélection automatique de variables :
+$$
+\hat{\beta} = \text{arg} \min_{\beta\in\mathbb{R}^p} ||y - \hat{y}||^2 + \lambda ||\beta||_1
+$$ 
 \par Nous retrouvons deux variables de pluie d'été, dont nous avons pu voir l'importance dans les méthodes précédentes, deux variables EVI dont il est plus difficile de tirer des conclusions mais dont il pourrait être intéressant d'étudier les corrélations avec les variables de pluies d'été retenues, et une variable de pluie d'avril que nous n'avions pas encore traitée jusqu'ici. Très peu de variables sont retenues, les coefficients ne sont cependant pas nécessairement éloignés de zéro. \\
 
 Afin de pouvoir réellement juger de la qualité de ces modèles, nous allons comparer les métriques de performance obtenues par chaque méthode.
